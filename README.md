@@ -2,6 +2,9 @@
 
 > **An Interactive Spatialized Prosopography & Archaeoastronomical Presentation (1050–1993)**
 
+![Sun Beam aligning the Eye of Providence in Lineage Grove: Harps of God](public/assets/aistudio/Screenshot_2026-11-28_150525_046121f9.png)
+*Virtual Newport Tower Winter Solstice sunbeam igniting the Reddish Oval Keystone and projecting the Venus latitudinal alignment ray toward the central Eye of Providence Monument, Harps of God Sanctuary, 600-Year Kinship Loop sky filaments, and surrounding 10-Epoch pavilions.*
+
 **Lineage Grove: Harps of God** translates 943 years of documented documentary genealogy, institutional history, and esoteric statecraft analysis into an immersive WebXR virtual forest environment. Encircling a central **Eye of Providence Monument & Harps of God Sanctuary**, ten wooden pavilions (`Epochs I–X`) arrange the Sprouse–Prouse–Prous–Prouz–Prowse–Préaux continuum in a 360-degree chronological ring—pairing interactive 3D family trees and spoken audio tours with a virtual **Newport Tower Winter Solstice & Venus Keystone Alignment Observatory**, six discoverable acoustic-atmospheric relics (**Harps of God**), and autonomous **Non-Person Entities (NPEs)** acting as custodians of archival provenance.
 
 ```
