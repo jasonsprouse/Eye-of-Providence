@@ -134,22 +134,32 @@ Four non-human geometric forest stewards patrol the clearing autonomously—scan
 
 ---
 
-## VR / XR Controls, Audio Tour & Quest Guide
+## VR / XR Controls, Navigation & Quest Guide
 
-**Lineage Grove: Harps of God** supports both standalone Android XR / WebXR headsets (hand pinch, gaze/ray pointers, or XR controllers) and the built-in desktop WebXR simulator (click/drag to look and select).
+**Lineage Grove: Harps of God** features unified locomotion and spatial navigation tailored for both **Desktop browsers** and **WebXR / Android XR headsets** (hand tracking and dual XR controllers).
 
-### Spatial Navigation Bar (Bottom HUD)
+### Desktop Controls
 
-| Control | Function |
+| Input | Action |
 | :--- | :--- |
-| **`Sanctuary`** | Glides smoothly to the central Eye of Providence Monument and Harps of God Exchange. |
-| **`Transit`** | Moves directly in front of the Newport Tower Winter Solstice & Venus Alignment Observatory and begins a showcase alignment sweep. |
-| **`I` – `X`** | Instant teleportation around the 360-degree Grand Forest Circle to any of the ten Epoch pavilions (1050–1993). |
-| **`Audio Tour`** | Launches (or stops) an automated clockwise spoken narration tour traversing **Epochs I → X → Newport Solstice Alignment → Sanctuary**. |
-| **`Seek Harp`** | Summons a luminous harmonic wisp guiding you to the next undiscovered woodland Harp shrine along the outer forest rim (`0/6` → `6/6`). |
-| **`NPE Buy Harp`** | Immediately dispatches the next autonomous NPE steward to the Sanctuary to purchase a Harp of God on the live exchange ledger. |
-| **`Audio On`** | Toggles Web Audio harp synthesis and spoken historical narration. |
-| **`VR Forest`** | Switches between the full twilight VR forest dome (with Emerald Aurora & fireflies) and mixed-reality AR passthrough mode. |
+| **`↑` `↓` `←` `→` or `W` `A` `S` `D`** | Smooth directional glide through the 13.8 m clearing aligned with your current view direction. Hold **`Shift`** to sprint. |
+| **Click + Drag** | Smooth panoramic look around your current standing spot (short clicks under 6 px continue to select 3D trees, Harps, and buttons). |
+| **`Q` / `E`** | Gentle left / right turning. |
+| **`M`** | Open or collapse the floating **Spatial Compass Menu**. |
+| **`T`** | Arm or disarm **Teleport Aim**—point at any spot on the forest floor to preview the luminous emerald-gold arc and click to glide there (`Esc` cancels). |
+| **`1`–`9`, `0`** | Instant jump directly to **Epochs I–X** (`0` jumps to Epoch X). |
+
+### WebXR Hand Tracking & Controller Controls
+
+- **Left Thumbstick**: Smooth head-oriented walking through the twilight forest clearing.
+- **Right Thumbstick**: Comfort **30° Snap Turn** (or switch to **Smooth Turn** in the Compass Menu).
+- **Parabolic Teleport Arc**: Squeeze either XR grip, arm **Teleport** from the wrist/compass menu, or pinch-and-hold on open ground in XR to cast a curved emerald-gold trajectory with a rotating ground landing reticle; release to relocate smoothly.
+- **Left-Palm Wrist Quick-Toggle**: Raise and tilt your left palm upward toward your view in XR to reveal a compact wrist card with one-tap **`Menu`**, **`Teleport`**, and **`Sanctuary`** buttons.
+
+### Spatial Compass Menu & Bottom Dock
+
+- **Compact Bottom Dock**: Keeps the clearing unobstructed with live cardinal heading, nearest landmark, relic count, and quick controls (**`Menu (M)`**, **`Teleport`**, **`Audio Tour`**, **`Seek Harp`**, and **`Audio On`**).
+- **Collapsible Spatial Compass Menu (`M` or Wrist `Menu`)**: A grabbable 3D glass card (`FollowHead` + `FaceCamera`) housing live compass telemetry, **`Sanctuary`**, **`Solstice Transit`**, **`Seek Harp`**, **`Audio Tour`**, the full **10-Epoch Circle (`I`–`X`)** jump grid, **`Speed`** (*Stroll / Explore / Swift*), **`Turn`** (*Snap 30° / Smooth*), **`Teleport`**, **`NPE Buy Harp`**, and **`VR Forest` / `AR Pass`** mode switching.
 
 ### Interactive Pavilion & World Actions
 

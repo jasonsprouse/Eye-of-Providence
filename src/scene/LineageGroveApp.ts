@@ -3,6 +3,8 @@ import * as xb from 'xrblocks';
 
 import {HarpAudioEngine} from '../audio/HarpAudioEngine.ts';
 import {GENERATIONAL_BOOTHS} from '../data/genealogyData.ts';
+import {GroveNavigationController} from '../navigation/GroveNavigationController.ts';
+import {SpatialCompassMenu} from '../navigation/SpatialCompassMenu.ts';
 import type {
   AncestorNodeData,
   ForestRelicData,
@@ -20,11 +22,6 @@ import {
 } from './NewportSolsticeTransit.ts';
 import {NPEAgentSystem} from './NPEAgentSystem.ts';
 import {createGroveTextures, type GroveTextureSet} from './ProceduralTextures.ts';
-
-const _standSpot = new THREE.Vector3();
-const _frontDir = new THREE.Vector3();
-const _rotatedStand = new THREE.Vector3();
-const _yAxis = new THREE.Vector3(0, 1, 0);
 
 /**
  * Main XR Blocks orchestrator for Lineage Grove: Harps of God.
@@ -46,19 +43,22 @@ export class LineageGroveApp extends xb.Script {
   private booths: GenerationalBooth[] = [];
   private npeSystem: NPEAgentSystem | null = null;
   private harpQuest: ForestHarpQuest | null = null;
+  private navigation: GroveNavigationController | null = null;
+  private compassMenu: SpatialCompassMenu | null = null;
 
-  // Smooth damped locomotion targets for worldRig
-  private targetRigPos = new THREE.Vector3(0, 0, 0);
-  private targetRigYaw = 0;
-
-  // UI overlay controls
+  // Compact bottom view-space dock controls
   private subtitleText: xb.UIText | null = null;
   private questProgressText: xb.UIText | null = null;
+  private menuDockButton: xb.UIButton | null = null;
+  private teleportDockButton: xb.UIButton | null = null;
   private seekButton: xb.UIButton | null = null;
   private audioButton: xb.UIButton | null = null;
   private tourButton: xb.UIButton | null = null;
-  private skyButton: xb.UIButton | null = null;
   private hudOverlay: xb.UIOverlay | null = null;
+
+  private questStatusBase =
+    'Relics 0/6 · Aurora 0/3 · Sunburst 0/3';
+  private hudTelemetryAccum = 0;
 
   private skyVisible = true;
   private tourActive = false;
@@ -146,7 +146,95 @@ export class LineageGroveApp extends xb.Script {
     );
     this.worldRig.add(this.npeSystem);
 
-    // 7. Compact bottom view-space navigation, 10-Epoch jump bar, Transit & Quest HUD
+    // 7. Unified Desktop + WebXR Locomotion Controller (sibling to worldRig)
+    this.navigation = new GroveNavigationController(this.worldRig, this.audio, {
+      onManualNavigationStart: () => {
+        if (this.tourActive) this.stopGuidedTour();
+      },
+      onToggleMenu: () => {
+        this.compassMenu?.toggleMenu();
+      },
+      onTeleportArmedChanged: (armed) => {
+        this.syncTeleportDockState(armed);
+        this.compassMenu?.syncTeleportArmed(armed);
+      },
+      onStatusMessage: (msg) => this.setSubtitle(msg),
+      onQuickEpochIndex: (idx) => {
+        const booth = this.booths[idx];
+        if (!booth) return;
+        this.stopGuidedTour();
+        this.focusBooth(booth);
+      },
+    });
+    this.add(this.navigation);
+
+    // 8. Collapsible Spatial Compass Menu + Left-Palm Wrist Toggle (sibling to worldRig)
+    this.compassMenu = new SpatialCompassMenu(
+      () =>
+        this.navigation?.getTelemetry() ?? {
+          headingDeg: 0,
+          cardinal: 'N',
+          distanceToSanctuary: 0,
+          nearestLandmark: 'Eye of Providence Sanctuary',
+          walkSpeedMode: 'explore',
+          turnMode: 'snap',
+          teleportArmed: false,
+        },
+      {
+        onSelectSanctuary: () => {
+          this.stopGuidedTour();
+          this.focusSanctuary();
+        },
+        onSelectSolsticeTransit: () => {
+          this.stopGuidedTour();
+          this.focusSolsticeTransit(true);
+        },
+        onSelectEpoch: (epochId) => {
+          const booth = this.booths.find((b) => b.data.id === epochId);
+          if (!booth) return;
+          this.stopGuidedTour();
+          this.focusBooth(booth);
+        },
+        onSeekHarp: () => this.seekNextForestHarp(),
+        onToggleAudioTour: () => this.toggleGuidedTour(),
+        onCycleWalkSpeed: () => {
+          const mode = this.navigation?.cycleWalkSpeedMode() ?? 'explore';
+          this.setSubtitle(
+            `Walk speed set to ${mode.charAt(0).toUpperCase() + mode.slice(1)}.`
+          );
+          return mode;
+        },
+        onToggleTurnMode: () => {
+          const mode = this.navigation?.toggleTurnMode() ?? 'snap';
+          this.setSubtitle(
+            mode === 'snap'
+              ? 'XR right-stick turning set to 30° Comfort Snap.'
+              : 'XR right-stick turning set to Smooth Turn.'
+          );
+          return mode;
+        },
+        onToggleTeleport: () => {
+          const armed = this.navigation?.toggleTeleportArmed() ?? false;
+          this.setSubtitle(
+            armed
+              ? 'Teleport Aim armed · Point at any forest floor spot and click or pinch to move.'
+              : 'Teleport Aim disarmed.'
+          );
+          return armed;
+        },
+        onDispatchNPE: () => this.dispatchNPEBuyer(),
+        onToggleSkyMode: () => this.toggleSkyMode(),
+        onMenuOpenChanged: (open) => {
+          if (this.menuDockButton) {
+            this.menuDockButton.label = open ? 'Close Menu' : 'Menu (M)';
+            this.menuDockButton.icon = open ? 'close' : 'explore';
+          }
+        },
+      }
+    );
+    this.add(this.compassMenu);
+
+    // 9. Sleek compact bottom view-space navigation dock (zero scene occlusion)
     this.buildControlOverlay();
 
     this.audio.setSubtitleCallback((text) => this.setSubtitle(text));
@@ -154,7 +242,7 @@ export class LineageGroveApp extends xb.Script {
 
   private buildControlOverlay() {
     this.questProgressText = new xb.UIText({
-      text: '10-Epoch Circle (1050–1993) · Forest Relics 0/6 · Aurora 0/3 · Sunburst 0/3',
+      text: `N 0° · Eye of Providence Sanctuary · ${this.questStatusBase}`,
       pointerEvents: 'none',
       style: {
         width: '100%',
@@ -166,94 +254,60 @@ export class LineageGroveApp extends xb.Script {
     });
 
     this.subtitleText = new xb.UIText({
-      text: 'Choose Epochs I–X, watch the Newport Solstice Transit, or press Audio Tour for a spoken 943-year journey.',
+      text: 'Arrows / WASD glide · Drag to look · Press M or Menu for Compass & Epochs I–X · Grip/Pinch arc in XR.',
       pointerEvents: 'none',
       style: {
         width: '100%',
-        fontSize: 14,
+        fontSize: 13,
         lineHeight: 1.3,
         textAlign: 'center',
         color: '#fef3c7',
       },
     });
 
-    this.seekButton = new xb.UIButton({
-      label: 'Seek Harp',
+    this.menuDockButton = new xb.UIButton({
+      label: 'Menu (M)',
       icon: 'explore',
-      style: {fontSize: 13, paddingLeft: 11, paddingRight: 11},
-      onClick: () => this.seekNextForestHarp(),
+      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      onClick: () => this.compassMenu?.toggleMenu(),
+    });
+
+    this.teleportDockButton = new xb.UIButton({
+      label: 'Teleport',
+      icon: 'my_location',
+      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      onClick: () => {
+        const armed = this.navigation?.toggleTeleportArmed() ?? false;
+        this.setSubtitle(
+          armed
+            ? 'Teleport Aim armed · Point at any forest floor spot and click or pinch to glide there.'
+            : 'Teleport Aim disarmed.'
+        );
+      },
     });
 
     this.tourButton = new xb.UIButton({
       label: 'Audio Tour',
       icon: 'play_arrow',
-      style: {fontSize: 13, paddingLeft: 11, paddingRight: 11},
+      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
       onClick: () => this.toggleGuidedTour(),
+    });
+
+    this.seekButton = new xb.UIButton({
+      label: 'Seek Harp',
+      icon: 'auto_awesome',
+      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      onClick: () => this.seekNextForestHarp(),
     });
 
     this.audioButton = new xb.UIButton({
       label: 'Audio On',
       icon: 'volume_up',
-      style: {fontSize: 13, paddingLeft: 11, paddingRight: 11},
+      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
       onClick: () => this.toggleAudio(),
     });
 
-    this.skyButton = new xb.UIButton({
-      label: 'VR Forest',
-      icon: 'forest',
-      style: {fontSize: 13, paddingLeft: 11, paddingRight: 11},
-      onClick: () => this.toggleSkyMode(),
-    });
-
-    // Clean single-row jump bar: Sanctuary + Solstice Transit + Epochs I through X
-    const epochNavRow = new xb.UIPanel({
-      style: {
-        width: '100%',
-        flexDirection: 'row',
-        justifyContent: 'center',
-        alignItems: 'center',
-        gap: 5,
-      },
-      children: [
-        new xb.UIButton({
-          label: 'Sanctuary',
-          icon: 'visibility',
-          style: {fontSize: 13, paddingLeft: 10, paddingRight: 10},
-          onClick: () => {
-            this.stopGuidedTour();
-            this.focusSanctuary();
-          },
-        }),
-        new xb.UIButton({
-          label: 'Transit',
-          icon: 'wb_sunny',
-          style: {fontSize: 13, paddingLeft: 10, paddingRight: 10},
-          onClick: () => {
-            this.stopGuidedTour();
-            this.focusSolsticeTransit(true);
-          },
-        }),
-        ...this.booths.map(
-          (booth) =>
-            new xb.UIButton({
-              label: booth.data.shortLabel,
-              ariaLabel: `Epoch ${booth.data.roman}: ${booth.data.title}`,
-              style: {
-                fontSize: 13,
-                paddingLeft: 9,
-                paddingRight: 9,
-                minWidth: 38,
-              },
-              onClick: () => {
-                this.stopGuidedTour();
-                this.focusBooth(booth);
-              },
-            })
-        ),
-      ],
-    });
-
-    const actionRow = new xb.UIPanel({
+    const dockRow = new xb.UIPanel({
       style: {
         width: '100%',
         flexDirection: 'row',
@@ -262,49 +316,50 @@ export class LineageGroveApp extends xb.Script {
         gap: 8,
       },
       children: [
+        this.menuDockButton,
+        this.teleportDockButton,
         this.tourButton,
         this.seekButton,
-        new xb.UIButton({
-          label: 'NPE Buy Harp',
-          icon: 'music_note',
-          style: {fontSize: 13, paddingLeft: 11, paddingRight: 11},
-          onClick: () => this.dispatchNPEBuyer(),
-        }),
         this.audioButton,
-        this.skyButton,
       ],
     });
 
     this.hudOverlay = new xb.UIOverlay({
       style: {
-        width: 900,
+        width: 720,
         position: 'absolute',
         left: '50%',
-        bottom: 16,
+        bottom: 14,
         transform: {translateX: '-50%'},
         flexDirection: 'column',
-        gap: 6,
-        padding: 13,
-        backgroundColor: 'rgba(11, 18, 24, 0.88)',
-        borderRadius: 20,
+        gap: 5,
+        padding: 11,
+        backgroundColor: 'rgba(11, 18, 24, 0.86)',
+        borderRadius: 18,
       },
       children: [
         new xb.UIExitButton(),
         this.questProgressText,
         this.subtitleText,
-        epochNavRow,
-        actionRow,
+        dockRow,
       ],
     });
-    this.hudOverlay.name = 'Lineage Grove Navigation HUD';
+    this.hudOverlay.name = 'Lineage Grove Navigation Dock';
     this.add(this.hudOverlay);
+  }
+
+  private syncTeleportDockState(armed: boolean) {
+    if (!this.teleportDockButton) return;
+    this.teleportDockButton.label = armed ? 'Teleport: ON' : 'Teleport';
+    this.teleportDockButton.style.backgroundColor = armed
+      ? 'rgba(16, 185, 129, 0.38)'
+      : 'rgba(255, 255, 255, 0.08)';
   }
 
   /** Smoothly centers the viewer at the central Eye of Providence & Harps of God Sanctuary. */
   focusSanctuary() {
     this.audio.pluckNote(0, 'Y-Harp', 0.14);
-    this.targetRigPos.set(0, 0, 0);
-    this.targetRigYaw = 0;
+    this.navigation?.focusSanctuary();
     this.setSubtitle(
       'Eye of Providence Sanctuary · Autonomous NPEs study the 10-Epoch Circle and acquire Harps of God here.'
     );
@@ -313,7 +368,11 @@ export class LineageGroveApp extends xb.Script {
   /** Smoothly glides the viewer in front of the Newport Tower Solstice & Venus Keystone Arch. */
   focusSolsticeTransit(triggerSweep = true) {
     this.audio.pluckNote(4, 'Y-Harp', 0.15);
-    this.glideToTarget(NEWPORT_ARCH_WORLD_POS, NEWPORT_ARCH_FACING_Y, 2.75);
+    this.navigation?.glideToTarget(
+      NEWPORT_ARCH_WORLD_POS,
+      NEWPORT_ARCH_FACING_Y,
+      2.75
+    );
     if (triggerSweep) {
       this.solsticeTransit?.startShowcaseSweep(true);
     }
@@ -325,7 +384,11 @@ export class LineageGroveApp extends xb.Script {
   /** Smoothly glides the outdoor forest rig so the chosen Epoch Booth sits right in front of the viewer. */
   focusBooth(booth: GenerationalBooth) {
     this.audio.pluckNote(2, 'G-Harp', 0.14);
-    this.glideToTarget(booth.data.worldPosition, booth.data.facingY, 2.32);
+    this.navigation?.glideToTarget(
+      booth.data.worldPosition,
+      booth.data.facingY,
+      2.32
+    );
 
     this.setSubtitle(
       `Epoch ${booth.data.roman}: ${booth.data.title} (${booth.data.eraSpan}) · ${booth.data.sourceCitation}`
@@ -344,23 +407,11 @@ export class LineageGroveApp extends xb.Script {
 
   /** Smoothly glides the viewer to a scenic woodland overlook facing a hidden Harp shrine. */
   private focusShrine(shrine: ForestRelicShrine) {
-    this.glideToTarget(shrine.data.worldPosition, shrine.data.facingY, 2.2);
-  }
-
-  private glideToTarget(
-    worldPos: [number, number, number],
-    facingY: number,
-    standDistance: number
-  ) {
-    const targetYaw = -facingY;
-    _frontDir.set(Math.sin(facingY), 0, Math.cos(facingY));
-    _standSpot
-      .set(worldPos[0], 0, worldPos[2])
-      .addScaledVector(_frontDir, standDistance);
-
-    _rotatedStand.copy(_standSpot).applyAxisAngle(_yAxis, targetYaw);
-    this.targetRigPos.set(-_rotatedStand.x, 0, -_rotatedStand.z);
-    this.targetRigYaw = targetYaw;
+    this.navigation?.glideToTarget(
+      shrine.data.worldPosition,
+      shrine.data.facingY,
+      2.2
+    );
   }
 
   /** Launches glowing wisps + harmonic chime toward the next undiscovered woodland Harp. */
@@ -412,16 +463,22 @@ export class LineageGroveApp extends xb.Script {
         (b) => b.data.id === relic.linkedTargetId
       );
       targetBooth?.unlockHiddenRelicLayer(relic);
+      this.compassMenu?.markEpochRelicUnlocked(
+        relic.linkedTargetId,
+        relic.effectTheme
+      );
     }
 
     this.npeSystem?.pulseResonance(relic.variant);
+    this.compassMenu?.syncQuestProgress(counts);
 
+    this.questStatusBase = counts.allFound
+      ? 'Convergence Complete · 6/6 Relics'
+      : `Relics ${counts.total}/6 · Aurora ${counts.green}/3 · Sunburst ${counts.yellow}/3`;
     if (this.questProgressText) {
-      this.questProgressText.text = counts.allFound
-        ? 'Convergence Complete · All 6 Harps of God Awakened · Aurora 3/3 · Sunburst 3/3'
-        : `10-Epoch Circle (1050–1993) · Forest Relics ${counts.total}/6 · Aurora ${counts.green}/3 · Sunburst ${counts.yellow}/3`;
       this.questProgressText.style.color =
         relic.effectTheme === 'aurora' ? '#6ee7b7' : '#fde047';
+      this.refreshDockTelemetry();
     }
 
     if (counts.allFound) {
@@ -485,10 +542,7 @@ export class LineageGroveApp extends xb.Script {
   private toggleSkyMode() {
     this.skyVisible = !this.skyVisible;
     this.forest?.setSkyVisible(this.skyVisible);
-    if (this.skyButton) {
-      this.skyButton.label = this.skyVisible ? 'VR Forest' : 'AR Pass';
-      this.skyButton.icon = this.skyVisible ? 'forest' : 'view_in_ar';
-    }
+    this.compassMenu?.syncSkyMode(this.skyVisible);
     this.setSubtitle(
       this.skyVisible
         ? 'Full immersive VR Twilight Forest dome enabled.'
@@ -507,6 +561,7 @@ export class LineageGroveApp extends xb.Script {
       this.tourButton.label = 'Stop Tour';
       this.tourButton.icon = 'stop';
     }
+    this.compassMenu?.syncTourRunning(true);
     this.runTourStep();
   }
 
@@ -524,6 +579,7 @@ export class LineageGroveApp extends xb.Script {
       this.tourButton.label = 'Audio Tour';
       this.tourButton.icon = 'play_arrow';
     }
+    this.compassMenu?.syncTourRunning(false);
   }
 
   private runTourStep() {
@@ -578,32 +634,19 @@ export class LineageGroveApp extends xb.Script {
     this.audio.ensureAudio();
   }
 
+  private refreshDockTelemetry() {
+    if (!this.questProgressText || !this.navigation) return;
+    const t = this.navigation.getTelemetry();
+    this.questProgressText.text = `${t.cardinal} ${t.headingDeg}° · ${t.nearestLandmark} · ${this.questStatusBase}`;
+  }
+
   update() {
     const dt = Math.min(xb.getDeltaTime(), 0.05);
-
-    this.worldRig.position.x = THREE.MathUtils.damp(
-      this.worldRig.position.x,
-      this.targetRigPos.x,
-      4.5,
-      dt
-    );
-    this.worldRig.position.y = THREE.MathUtils.damp(
-      this.worldRig.position.y,
-      this.targetRigPos.y,
-      4.5,
-      dt
-    );
-    this.worldRig.position.z = THREE.MathUtils.damp(
-      this.worldRig.position.z,
-      this.targetRigPos.z,
-      4.5,
-      dt
-    );
-
-    let deltaYaw = this.targetRigYaw - this.worldRig.rotation.y;
-    while (deltaYaw > Math.PI) deltaYaw -= Math.PI * 2;
-    while (deltaYaw < -Math.PI) deltaYaw += Math.PI * 2;
-    this.worldRig.rotation.y += deltaYaw * (1 - Math.exp(-4.5 * dt));
+    this.hudTelemetryAccum += dt;
+    if (this.hudTelemetryAccum >= 0.25) {
+      this.hudTelemetryAccum = 0;
+      this.refreshDockTelemetry();
+    }
   }
 
   dispose() {
