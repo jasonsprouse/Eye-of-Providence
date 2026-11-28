@@ -10,6 +10,7 @@ import type {
 import {createBoothMotif} from './BoothMotifFactory.ts';
 import {FamilyTreeSculpture} from './FamilyTreeSculpture.ts';
 import type {GroveTextureSet} from './ProceduralTextures.ts';
+import {GROVE_UI} from '../ui/GroveUITheme.ts';
 
 export interface BoothCallbacks {
   onFocusBooth: (booth: GenerationalBooth) => void;
@@ -379,17 +380,17 @@ export class GenerationalBooth extends xb.Script {
     });
 
     this.card = new xb.UICard({
-      size: {width: 0.94, height: 'auto'},
+      size: {width: 0.96, height: 'auto'},
       manipulation: true,
       edge: true,
       style: {
         flexDirection: 'column',
-        gap: 10,
-        padding: 19,
-        backgroundColor: 'rgba(14, 22, 29, 0.92)',
-        borderRadius: 22,
-        borderWidth: 1.5,
-        borderColor: 'rgba(255, 255, 255, 0.14)',
+        gap: 12,
+        padding: 22,
+        backgroundColor: GROVE_UI.surfaceBg,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: GROVE_UI.hairline,
       },
       children: [
         new xb.UIPanel({
@@ -401,26 +402,31 @@ export class GenerationalBooth extends xb.Script {
           },
           children: [
             new xb.UIText({
-              text: `EPOCH ${this.data.roman} · ${this.data.eraSpan}`,
+              text: `Epoch ${this.data.roman} · ${this.data.eraSpan}`,
               style: {
                 fontSize: 13,
-                fontWeight: 'bold',
+                fontWeight: 'medium',
                 color: this.data.accentHex,
               },
             }),
             new xb.UIText({
               text: this.data.sourceCitation,
-              style: {fontSize: 11, opacity: 0.68},
+              style: {fontSize: 12, color: GROVE_UI.textMuted},
             }),
           ],
         }),
         new xb.UIText({
           text: this.data.title,
-          style: {fontSize: 25, fontWeight: 'bold', lineHeight: 1.15},
+          style: {
+            fontSize: 24,
+            fontWeight: 'bold',
+            lineHeight: 1.18,
+            color: GROVE_UI.textPrimary,
+          },
         }),
         new xb.UIText({
           text: this.data.summary,
-          style: {fontSize: 14, lineHeight: 1.34, opacity: 0.85},
+          style: {fontSize: 14, lineHeight: 1.4, color: GROVE_UI.textBody},
         }),
         this.detailPanel,
         new xb.UIPanel({

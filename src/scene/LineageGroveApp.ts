@@ -22,6 +22,7 @@ import {
 } from './NewportSolsticeTransit.ts';
 import {NPEAgentSystem} from './NPEAgentSystem.ts';
 import {createGroveTextures, type GroveTextureSet} from './ProceduralTextures.ts';
+import {applyGroveUITheme, GROVE_UI} from '../ui/GroveUITheme.ts';
 
 /**
  * Main XR Blocks orchestrator for Lineage Grove: Harps of God.
@@ -51,15 +52,13 @@ export class LineageGroveApp extends xb.Script {
   private questProgressText: xb.UIText | null = null;
   private menuDockButton: xb.UIButton | null = null;
   private teleportDockButton: xb.UIButton | null = null;
-  private seekButton: xb.UIButton | null = null;
   private audioButton: xb.UIButton | null = null;
   private tourButton: xb.UIButton | null = null;
   private hudOverlay: xb.UIOverlay | null = null;
   private reopenOverlay: xb.UIOverlay | null = null;
   private hudVisible = true;
 
-  private questStatusBase =
-    'Relics 0/6 · Aurora 0/3 · Sunburst 0/3';
+  private questStatusBase = '0/6 Relics';
   private hudTelemetryAccum = 0;
 
   private skyVisible = true;
@@ -74,7 +73,7 @@ export class LineageGroveApp extends xb.Script {
   }
 
   init() {
-    xb.ui.theme = 'grayGlass';
+    applyGroveUITheme();
 
     const renderer = xb.core.renderer;
     const maxAniso =
@@ -240,15 +239,21 @@ export class LineageGroveApp extends xb.Script {
         onHideAllMenus: () => this.hideAllMenus(),
         onMenuOpenChanged: (open) => {
           if (this.menuDockButton) {
-            this.menuDockButton.label = open ? 'Close Menu' : 'Menu (M)';
+            this.menuDockButton.label = open ? 'Close Menu' : 'Menu';
             this.menuDockButton.icon = open ? 'close' : 'explore';
+            this.menuDockButton.style.backgroundColor = open
+              ? GROVE_UI.accentGold
+              : GROVE_UI.accentGoldSoft;
+            this.menuDockButton.style.color = open
+              ? GROVE_UI.accentGoldText
+              : GROVE_UI.textPrimary;
           }
         },
       }
     );
     this.add(this.compassMenu);
 
-    // 9. Collapsible bottom view-space navigation dock + scenic reopen tab (no app-closing X)
+    // 9. Whisper-quiet collapsible bottom dock + minimal scenic handle (no app-closing X)
     this.buildControlOverlay();
 
     this.audio.setSubtitleCallback((text) => this.setSubtitle(text));
@@ -260,10 +265,10 @@ export class LineageGroveApp extends xb.Script {
       pointerEvents: 'none',
       style: {
         flexGrow: 1,
-        fontSize: 13,
-        fontWeight: 'bold',
+        fontSize: 12,
+        fontWeight: 'medium',
         textAlign: 'left',
-        color: '#6ee7b7',
+        color: GROVE_UI.textMuted,
       },
     });
 
@@ -282,10 +287,15 @@ export class LineageGroveApp extends xb.Script {
           icon: 'expand_more',
           ariaLabel: 'Hide navigation bar without closing the app',
           style: {
+            height: 30,
             fontSize: 12,
+            paddingTop: 4,
+            paddingBottom: 4,
             paddingLeft: 10,
             paddingRight: 10,
-            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+            backgroundColor: 'transparent',
+            borderColor: GROVE_UI.hairlineSoft,
+            color: GROVE_UI.textMuted,
           },
           onClick: () => this.hideAllMenus(),
         }),
@@ -293,28 +303,42 @@ export class LineageGroveApp extends xb.Script {
     });
 
     this.subtitleText = new xb.UIText({
-      text: 'Arrows / WASD move · Drag to look · Menu (M) for Places & Settings · Hide or Esc closes all menus.',
+      text: 'Arrows / WASD glide · Drag to look · Open Menu for pavilions & controls.',
       pointerEvents: 'none',
       style: {
         width: '100%',
         fontSize: 13,
-        lineHeight: 1.3,
+        lineHeight: 1.35,
         textAlign: 'left',
-        color: '#fef3c7',
+        color: GROVE_UI.textBody,
       },
     });
 
     this.menuDockButton = new xb.UIButton({
-      label: 'Menu (M)',
+      label: 'Menu',
       icon: 'explore',
-      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
+      ariaLabel: 'Open Grove navigation menu (M)',
+      style: {
+        flexGrow: 1,
+        height: 40,
+        backgroundColor: GROVE_UI.accentGoldSoft,
+        borderColor: GROVE_UI.accentGoldBorder,
+        color: GROVE_UI.textPrimary,
+      },
       onClick: () => this.compassMenu?.toggleMenu(),
+    });
+
+    this.tourButton = new xb.UIButton({
+      label: 'Audio Tour',
+      icon: 'play_arrow',
+      style: {flexGrow: 1, height: 40},
+      onClick: () => this.toggleGuidedTour(),
     });
 
     this.teleportDockButton = new xb.UIButton({
       label: 'Teleport',
       icon: 'my_location',
-      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
+      style: {flexGrow: 1, height: 40},
       onClick: () => {
         const armed = this.navigation?.toggleTeleportArmed() ?? false;
         this.setSubtitle(
@@ -325,24 +349,10 @@ export class LineageGroveApp extends xb.Script {
       },
     });
 
-    this.tourButton = new xb.UIButton({
-      label: 'Audio Tour',
-      icon: 'play_arrow',
-      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
-      onClick: () => this.toggleGuidedTour(),
-    });
-
-    this.seekButton = new xb.UIButton({
-      label: 'Seek Harp',
-      icon: 'auto_awesome',
-      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
-      onClick: () => this.seekNextForestHarp(),
-    });
-
     this.audioButton = new xb.UIButton({
       label: 'Audio On',
       icon: 'volume_up',
-      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
+      style: {flexGrow: 1, height: 40},
       onClick: () => this.toggleAudio(),
     });
 
@@ -356,55 +366,58 @@ export class LineageGroveApp extends xb.Script {
       },
       children: [
         this.menuDockButton,
-        this.teleportDockButton,
         this.tourButton,
-        this.seekButton,
+        this.teleportDockButton,
         this.audioButton,
       ],
     });
 
     this.hudOverlay = new xb.UIOverlay({
       style: {
-        width: 680,
+        width: 580,
         position: 'absolute',
         left: '50%',
-        bottom: 14,
+        bottom: 16,
         transform: {translateX: '-50%'},
         flexDirection: 'column',
-        gap: 6,
-        padding: 12,
-        backgroundColor: 'rgba(11, 18, 24, 0.86)',
-        borderRadius: 18,
+        gap: 8,
+        padding: 14,
+        backgroundColor: GROVE_UI.surfaceBg,
+        borderWidth: 1,
+        borderColor: GROVE_UI.hairline,
+        borderRadius: 16,
       },
       children: [dockHeaderRow, this.subtitleText, dockRow],
     });
     this.hudOverlay.name = 'Lineage Grove Navigation Dock';
     this.add(this.hudOverlay);
 
-    // Subtle minimized handle shown only when all menus are closed so users can always reopen
+    // Feather-light minimized handle shown only when all menus are closed
     this.reopenOverlay = new xb.UIOverlay({
       appearance: 'none',
       style: {
-        width: 152,
+        width: 124,
         position: 'absolute',
         left: '50%',
-        bottom: 12,
+        bottom: 14,
         transform: {translateX: '-50%'},
         padding: 0,
         backgroundColor: 'transparent',
       },
       children: [
         new xb.UIButton({
-          label: 'Show Menu',
+          label: 'Menu',
           icon: 'expand_less',
           ariaLabel: 'Show navigation bar and menus',
           style: {
             width: '100%',
+            height: 36,
             fontSize: 13,
-            backgroundColor: 'rgba(11, 18, 24, 0.72)',
-            borderColor: 'rgba(110, 231, 183, 0.35)',
+            backgroundColor: 'rgba(11, 14, 19, 0.72)',
+            borderColor: GROVE_UI.hairline,
             borderWidth: 1,
-            borderRadius: 16,
+            borderRadius: 12,
+            color: GROVE_UI.textBody,
           },
           onClick: () => this.setHudVisible(true),
         }),
@@ -432,10 +445,13 @@ export class LineageGroveApp extends xb.Script {
 
   private syncTeleportDockState(armed: boolean) {
     if (!this.teleportDockButton) return;
-    this.teleportDockButton.label = armed ? 'Teleport: ON' : 'Teleport';
+    this.teleportDockButton.label = armed ? 'Teleport: On' : 'Teleport';
     this.teleportDockButton.style.backgroundColor = armed
-      ? 'rgba(16, 185, 129, 0.38)'
-      : 'rgba(255, 255, 255, 0.08)';
+      ? GROVE_UI.accentEmeraldSoft
+      : GROVE_UI.subtleFill;
+    this.teleportDockButton.style.borderColor = armed
+      ? GROVE_UI.accentEmeraldBorder
+      : GROVE_UI.hairline;
   }
 
   /** Smoothly centers the viewer at the central Eye of Providence & Harps of God Sanctuary. */
@@ -555,19 +571,17 @@ export class LineageGroveApp extends xb.Script {
     this.compassMenu?.syncQuestProgress(counts);
 
     this.questStatusBase = counts.allFound
-      ? 'Convergence Complete · 6/6 Relics'
-      : `Relics ${counts.total}/6 · Aurora ${counts.green}/3 · Sunburst ${counts.yellow}/3`;
+      ? '6/6 Relics · Convergence'
+      : `${counts.total}/6 Relics`;
     if (this.questProgressText) {
       this.questProgressText.style.color =
-        relic.effectTheme === 'aurora' ? '#6ee7b7' : '#fde047';
+        relic.effectTheme === 'aurora'
+          ? GROVE_UI.accentEmerald
+          : GROVE_UI.accentGold;
       this.refreshDockTelemetry();
     }
 
     if (counts.allFound) {
-      if (this.seekButton) {
-        this.seekButton.label = 'Convergence';
-        this.seekButton.icon = 'auto_awesome';
-      }
       this.sanctuary?.triggerConvergenceCeremony();
       window.setTimeout(() => {
         this.audio.playConvergenceSymphony();

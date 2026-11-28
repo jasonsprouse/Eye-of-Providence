@@ -3,6 +3,7 @@ import * as xb from 'xrblocks';
 
 import type {HarpAudioEngine} from '../audio/HarpAudioEngine.ts';
 import type {GroveTextureSet} from './ProceduralTextures.ts';
+import {GROVE_UI} from '../ui/GroveUITheme.ts';
 
 const _beamOrigin = new THREE.Vector3();
 const _beamTarget = new THREE.Vector3();
@@ -537,35 +538,45 @@ export class NewportSolsticeTransit extends xb.Script {
     });
 
     this.plaqueCard = new xb.UICard({
-      size: {width: 0.88, height: 'auto'},
+      size: {width: 0.9, height: 'auto'},
       manipulation: true,
       edge: true,
       style: {
         flexDirection: 'column',
-        gap: 10,
-        padding: 18,
-        backgroundColor: 'rgba(18, 16, 15, 0.92)',
-        borderRadius: 20,
-        borderWidth: 1.5,
-        borderColor: 'rgba(251, 146, 60, 0.42)',
+        gap: 12,
+        padding: 22,
+        backgroundColor: GROVE_UI.surfaceBg,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: GROVE_UI.accentGoldBorder,
       },
       children: [
         new xb.UIText({
-          text: 'DISCUSSION #56 §4.1–4.2 · NEWPORT TOWER c. 1677',
+          text: 'Newport Tower Observatory · c. 1677 · Discussion #56 §4.1–4.2',
           style: {
             fontSize: 12,
-            fontWeight: 'bold',
-            color: '#fb923c',
+            fontWeight: 'medium',
+            color: GROVE_UI.accentGold,
             textAlign: 'center',
           },
         }),
         new xb.UIText({
           text: 'Solstice & Venus Keystone Transit',
-          style: {fontSize: 23, fontWeight: 'bold', textAlign: 'center'},
+          style: {
+            fontSize: 22,
+            fontWeight: 'bold',
+            textAlign: 'center',
+            color: GROVE_UI.textPrimary,
+          },
         }),
         new xb.UIText({
           text: 'Drag the slider or watch the Winter Solstice beam sweep through the stone window onto the Reddish Oval Keystone aligned to Venus (Exeter → Talbot MD → Robertson TN).',
-          style: {fontSize: 13, lineHeight: 1.35, opacity: 0.84, textAlign: 'center'},
+          style: {
+            fontSize: 13,
+            lineHeight: 1.4,
+            color: GROVE_UI.textBody,
+            textAlign: 'center',
+          },
         }),
         this.readoutText,
         this.progressSlider,

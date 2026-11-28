@@ -10,6 +10,7 @@ import type {
   HarpVariant,
 } from '../types.ts';
 import type {GroveTextureSet} from './ProceduralTextures.ts';
+import {createHairlineDivider, GROVE_UI} from '../ui/GroveUITheme.ts';
 
 /**
  * Reusable composite 3D Harp of God mesh builder (curved gilded forepillar & neck,
@@ -545,67 +546,69 @@ export class HarpSanctuary extends xb.Script {
       text: 'Autonomous NPEs are studying the generational trees and preparing Harp acquisitions…',
       style: {
         width: '100%',
-        padding: 12,
-        backgroundColor: 'rgba(255, 255, 255, 0.06)',
-        borderRadius: 12,
         fontSize: 13,
-        lineHeight: 1.4,
+        lineHeight: 1.45,
+        color: GROVE_UI.textBody,
         whiteSpace: 'pre-line',
       },
     });
 
     this.secretTitleText = new xb.UIText({
-      text: 'Sealed Eye of Providence Sanctuary Relics',
-      style: {fontSize: 14, fontWeight: 'bold', color: '#94a3b8'},
+      text: 'Sanctuary Relics',
+      style: {fontSize: 13, fontWeight: 'medium', color: GROVE_UI.textMuted},
     });
     this.secretBodyText = new xb.UIText({
-      text: 'Locate the hidden Green (Aurora) & Yellow (Sunburst) Harps of God in the forest to awaken Sanctuary revelations.',
-      style: {fontSize: 13, lineHeight: 1.35, opacity: 0.78},
+      text: 'Locate the hidden Green (Aurora) and Yellow (Sunburst) Harps of God in the forest to awaken Sanctuary revelations.',
+      style: {fontSize: 13, lineHeight: 1.4, color: GROVE_UI.textBody},
     });
     this.secretPanel = new xb.UIPanel({
       style: {
         width: '100%',
         flexDirection: 'column',
         gap: 4,
-        padding: 12,
-        backgroundColor: 'rgba(255, 255, 255, 0.04)',
-        borderRadius: 12,
-        borderWidth: 1,
-        borderColor: 'rgba(255, 255, 255, 0.1)',
+        paddingTop: 6,
+        paddingBottom: 6,
       },
       children: [this.secretTitleText, this.secretBodyText],
     });
 
     this.card = new xb.UICard({
-      size: {width: 0.9, height: 'auto'},
+      size: {width: 0.92, height: 'auto'},
       manipulation: true,
       edge: true,
       style: {
         flexDirection: 'column',
-        gap: 10,
-        padding: 18,
-        backgroundColor: 'rgba(13, 21, 28, 0.92)',
-        borderRadius: 22,
-        borderWidth: 1.5,
-        borderColor: 'rgba(255, 255, 255, 0.14)',
+        gap: 12,
+        padding: 22,
+        backgroundColor: GROVE_UI.surfaceBg,
+        borderRadius: 18,
+        borderWidth: 1,
+        borderColor: GROVE_UI.hairline,
       },
       children: [
         new xb.UIText({
-          text: 'EYE OF PROVIDENCE · HARPS OF GOD EXCHANGE',
+          text: 'Eye of Providence · Harps of God Exchange',
           style: {
             fontSize: 13,
-            fontWeight: 'bold',
-            color: '#6ee7b7',
+            fontWeight: 'medium',
+            color: GROVE_UI.accentGold,
             textAlign: 'center',
           },
         }),
         new xb.UIText({
           text: 'NPE Harmonic Acquisition Treasury',
-          style: {fontSize: 24, fontWeight: 'bold', textAlign: 'center'},
+          style: {
+            fontSize: 22,
+            fontWeight: 'bold',
+            textAlign: 'center',
+            color: GROVE_UI.textPrimary,
+          },
         }),
         this.statsText,
         this.spotlightText,
+        createHairlineDivider(),
         this.secretPanel,
+        createHairlineDivider(),
         this.ledgerText,
         new xb.UIPanel({
           style: {width: '100%', flexDirection: 'row', gap: 10},
