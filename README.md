@@ -145,21 +145,22 @@ Four non-human geometric forest stewards patrol the clearing autonomously—scan
 | **`↑` `↓` `←` `→` or `W` `A` `S` `D`** | Smooth directional glide through the 13.8 m clearing aligned with your current view direction. Hold **`Shift`** to sprint. |
 | **Click + Drag** | Smooth panoramic look around your current standing spot (short clicks under 6 px continue to select 3D trees, Harps, and buttons). |
 | **`Q` / `E`** | Gentle left / right turning. |
-| **`M`** | Open or collapse the floating **Spatial Compass Menu**. |
+| **`M`** | Open or close the floating 3-tab **Grove Menu** (*Places*, *Movement*, *World & Audio*). |
+| **`H` / `Esc`** | Hide or show the bottom navigation bar (`H`) or progressively close all open menus (`Esc`) for an unobstructed forest view—without closing the app. |
 | **`T`** | Arm or disarm **Teleport Aim**—point at any spot on the forest floor to preview the luminous emerald-gold arc and click to glide there (`Esc` cancels). |
 | **`1`–`9`, `0`** | Instant jump directly to **Epochs I–X** (`0` jumps to Epoch X). |
 
 ### WebXR Hand Tracking & Controller Controls
 
 - **Left Thumbstick**: Smooth head-oriented walking through the twilight forest clearing.
-- **Right Thumbstick**: Comfort **30° Snap Turn** (or switch to **Smooth Turn** in the Compass Menu).
-- **Parabolic Teleport Arc**: Squeeze either XR grip, arm **Teleport** from the wrist/compass menu, or pinch-and-hold on open ground in XR to cast a curved emerald-gold trajectory with a rotating ground landing reticle; release to relocate smoothly.
-- **Left-Palm Wrist Quick-Toggle**: Raise and tilt your left palm upward toward your view in XR to reveal a compact wrist card with one-tap **`Menu`**, **`Teleport`**, and **`Sanctuary`** buttons.
+- **Right Thumbstick**: Comfort **30° Snap Turn** (or switch to **Smooth Turn** under *Movement*).
+- **Parabolic Teleport Arc**: Squeeze either XR grip, arm **Teleport** from the wrist or bottom dock, or pinch-and-hold on open ground in XR to cast a curved emerald-gold trajectory with a rotating ground landing reticle; release to relocate smoothly.
+- **Left-Palm Wrist Quick-Toggle**: Raise and tilt your left palm upward toward your view in XR to reveal a compact wrist card with one-tap **`Grove Menu`**, **`Teleport`**, and **`Hide All UI`** buttons.
 
-### Spatial Compass Menu & Bottom Dock
+### Intuitive 3-Tab Grove Menu & Collapsible Dock
 
-- **Compact Bottom Dock**: Keeps the clearing unobstructed with live cardinal heading, nearest landmark, relic count, and quick controls (**`Menu (M)`**, **`Teleport`**, **`Audio Tour`**, **`Seek Harp`**, and **`Audio On`**).
-- **Collapsible Spatial Compass Menu (`M` or Wrist `Menu`)**: A grabbable 3D glass card (`FollowHead` + `FaceCamera`) housing live compass telemetry, **`Sanctuary`**, **`Solstice Transit`**, **`Seek Harp`**, **`Audio Tour`**, the full **10-Epoch Circle (`I`–`X`)** jump grid, **`Speed`** (*Stroll / Explore / Swift*), **`Turn`** (*Snap 30° / Smooth*), **`Teleport`**, **`NPE Buy Harp`**, and **`VR Forest` / `AR Pass`** mode switching.
+- **Collapsible Bottom Dock**: Displays live cardinal heading, nearest landmark, relic count, and five core controls (**`Menu (M)`**, **`Teleport`**, **`Audio Tour`**, **`Seek Harp`**, **`Audio On`**) plus a **`Hide`** button that collapses all menus into a tiny **`Show Menu`** handle without ever exiting the application.
+- **3-Tab Floating Grove Menu (`M` or Wrist `Grove Menu`)**: A grabbable 3D glass card (`FollowHead` + `FaceCamera`) organized cleanly into **`Places`** (*Sanctuary*, *Solstice Transit*, *Seek Harp*, and *Epochs I–X*), **`Movement`** (*Speed*, *Turn Mode*, *Teleport*, and controls guide), and **`World & Audio`** (*Audio Tour*, *Audio Mute*, *Summon NPE Buyer*, *VR Forest / AR Pass*, and relic progress), with dedicated **`Close`** and **`Hide All`** buttons.
 
 ### Interactive Pavilion & World Actions
 

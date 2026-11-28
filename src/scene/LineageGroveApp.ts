@@ -55,6 +55,8 @@ export class LineageGroveApp extends xb.Script {
   private audioButton: xb.UIButton | null = null;
   private tourButton: xb.UIButton | null = null;
   private hudOverlay: xb.UIOverlay | null = null;
+  private reopenOverlay: xb.UIOverlay | null = null;
+  private hudVisible = true;
 
   private questStatusBase =
     'Relics 0/6 · Aurora 0/3 · Sunburst 0/3';
@@ -154,6 +156,16 @@ export class LineageGroveApp extends xb.Script {
       onToggleMenu: () => {
         this.compassMenu?.toggleMenu();
       },
+      onToggleHud: () => {
+        this.setHudVisible(!this.hudVisible);
+      },
+      onEscapePressed: () => {
+        if (this.compassMenu?.isMenuOpen()) {
+          this.compassMenu.setMenuOpen(false);
+        } else if (this.hudVisible) {
+          this.setHudVisible(false);
+        }
+      },
       onTeleportArmedChanged: (armed) => {
         this.syncTeleportDockState(armed);
         this.compassMenu?.syncTeleportArmed(armed);
@@ -168,7 +180,7 @@ export class LineageGroveApp extends xb.Script {
     });
     this.add(this.navigation);
 
-    // 8. Collapsible Spatial Compass Menu + Left-Palm Wrist Toggle (sibling to worldRig)
+    // 8. Collapsible 3-Tab Spatial Grove Menu + Left-Palm Wrist Toggle (sibling to worldRig)
     this.compassMenu = new SpatialCompassMenu(
       () =>
         this.navigation?.getTelemetry() ?? {
@@ -197,6 +209,7 @@ export class LineageGroveApp extends xb.Script {
         },
         onSeekHarp: () => this.seekNextForestHarp(),
         onToggleAudioTour: () => this.toggleGuidedTour(),
+        onToggleAudioMute: () => this.toggleAudio(),
         onCycleWalkSpeed: () => {
           const mode = this.navigation?.cycleWalkSpeedMode() ?? 'explore';
           this.setSubtitle(
@@ -224,6 +237,7 @@ export class LineageGroveApp extends xb.Script {
         },
         onDispatchNPE: () => this.dispatchNPEBuyer(),
         onToggleSkyMode: () => this.toggleSkyMode(),
+        onHideAllMenus: () => this.hideAllMenus(),
         onMenuOpenChanged: (open) => {
           if (this.menuDockButton) {
             this.menuDockButton.label = open ? 'Close Menu' : 'Menu (M)';
@@ -234,7 +248,7 @@ export class LineageGroveApp extends xb.Script {
     );
     this.add(this.compassMenu);
 
-    // 9. Sleek compact bottom view-space navigation dock (zero scene occlusion)
+    // 9. Collapsible bottom view-space navigation dock + scenic reopen tab (no app-closing X)
     this.buildControlOverlay();
 
     this.audio.setSubtitleCallback((text) => this.setSubtitle(text));
@@ -245,22 +259,47 @@ export class LineageGroveApp extends xb.Script {
       text: `N 0° · Eye of Providence Sanctuary · ${this.questStatusBase}`,
       pointerEvents: 'none',
       style: {
-        width: '100%',
+        flexGrow: 1,
         fontSize: 13,
         fontWeight: 'bold',
-        textAlign: 'center',
+        textAlign: 'left',
         color: '#6ee7b7',
       },
     });
 
+    const dockHeaderRow = new xb.UIPanel({
+      style: {
+        width: '100%',
+        flexDirection: 'row',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        gap: 10,
+      },
+      children: [
+        this.questProgressText,
+        new xb.UIButton({
+          label: 'Hide',
+          icon: 'expand_more',
+          ariaLabel: 'Hide navigation bar without closing the app',
+          style: {
+            fontSize: 12,
+            paddingLeft: 10,
+            paddingRight: 10,
+            backgroundColor: 'rgba(255, 255, 255, 0.08)',
+          },
+          onClick: () => this.hideAllMenus(),
+        }),
+      ],
+    });
+
     this.subtitleText = new xb.UIText({
-      text: 'Arrows / WASD glide · Drag to look · Press M or Menu for Compass & Epochs I–X · Grip/Pinch arc in XR.',
+      text: 'Arrows / WASD move · Drag to look · Menu (M) for Places & Settings · Hide or Esc closes all menus.',
       pointerEvents: 'none',
       style: {
         width: '100%',
         fontSize: 13,
         lineHeight: 1.3,
-        textAlign: 'center',
+        textAlign: 'left',
         color: '#fef3c7',
       },
     });
@@ -268,14 +307,14 @@ export class LineageGroveApp extends xb.Script {
     this.menuDockButton = new xb.UIButton({
       label: 'Menu (M)',
       icon: 'explore',
-      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
       onClick: () => this.compassMenu?.toggleMenu(),
     });
 
     this.teleportDockButton = new xb.UIButton({
       label: 'Teleport',
       icon: 'my_location',
-      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
       onClick: () => {
         const armed = this.navigation?.toggleTeleportArmed() ?? false;
         this.setSubtitle(
@@ -289,21 +328,21 @@ export class LineageGroveApp extends xb.Script {
     this.tourButton = new xb.UIButton({
       label: 'Audio Tour',
       icon: 'play_arrow',
-      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
       onClick: () => this.toggleGuidedTour(),
     });
 
     this.seekButton = new xb.UIButton({
       label: 'Seek Harp',
       icon: 'auto_awesome',
-      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
       onClick: () => this.seekNextForestHarp(),
     });
 
     this.audioButton = new xb.UIButton({
       label: 'Audio On',
       icon: 'volume_up',
-      style: {fontSize: 13, paddingLeft: 12, paddingRight: 12},
+      style: {flexGrow: 1, fontSize: 13, paddingLeft: 10, paddingRight: 10},
       onClick: () => this.toggleAudio(),
     });
 
@@ -326,26 +365,69 @@ export class LineageGroveApp extends xb.Script {
 
     this.hudOverlay = new xb.UIOverlay({
       style: {
-        width: 720,
+        width: 680,
         position: 'absolute',
         left: '50%',
         bottom: 14,
         transform: {translateX: '-50%'},
         flexDirection: 'column',
-        gap: 5,
-        padding: 11,
+        gap: 6,
+        padding: 12,
         backgroundColor: 'rgba(11, 18, 24, 0.86)',
         borderRadius: 18,
       },
-      children: [
-        new xb.UIExitButton(),
-        this.questProgressText,
-        this.subtitleText,
-        dockRow,
-      ],
+      children: [dockHeaderRow, this.subtitleText, dockRow],
     });
     this.hudOverlay.name = 'Lineage Grove Navigation Dock';
     this.add(this.hudOverlay);
+
+    // Subtle minimized handle shown only when all menus are closed so users can always reopen
+    this.reopenOverlay = new xb.UIOverlay({
+      appearance: 'none',
+      style: {
+        width: 152,
+        position: 'absolute',
+        left: '50%',
+        bottom: 12,
+        transform: {translateX: '-50%'},
+        padding: 0,
+        backgroundColor: 'transparent',
+      },
+      children: [
+        new xb.UIButton({
+          label: 'Show Menu',
+          icon: 'expand_less',
+          ariaLabel: 'Show navigation bar and menus',
+          style: {
+            width: '100%',
+            fontSize: 13,
+            backgroundColor: 'rgba(11, 18, 24, 0.72)',
+            borderColor: 'rgba(110, 231, 183, 0.35)',
+            borderWidth: 1,
+            borderRadius: 16,
+          },
+          onClick: () => this.setHudVisible(true),
+        }),
+      ],
+    });
+    this.reopenOverlay.name = 'Show Menu Handle';
+    this.reopenOverlay.visible = false;
+    this.add(this.reopenOverlay);
+  }
+
+  private setHudVisible(visible: boolean) {
+    this.hudVisible = visible;
+    if (this.hudOverlay) {
+      this.hudOverlay.visible = visible;
+    }
+    if (this.reopenOverlay) {
+      this.reopenOverlay.visible = !visible;
+    }
+  }
+
+  private hideAllMenus() {
+    this.compassMenu?.setMenuOpen(false);
+    this.setHudVisible(false);
   }
 
   private syncTeleportDockState(armed: boolean) {
@@ -532,6 +614,7 @@ export class LineageGroveApp extends xb.Script {
       this.audioButton.label = muted ? 'Muted' : 'Audio On';
       this.audioButton.icon = muted ? 'volume_off' : 'volume_up';
     }
+    this.compassMenu?.syncAudioMuted(muted);
     this.setSubtitle(
       muted
         ? 'Audio and voice narration muted.'

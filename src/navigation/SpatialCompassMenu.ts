@@ -8,17 +8,21 @@ import type {
   WalkSpeedMode,
 } from './GroveNavigationController.ts';
 
+export type CompassMenuTab = 'places' | 'movement' | 'world';
+
 export interface SpatialCompassMenuCallbacks {
   onSelectSanctuary: () => void;
   onSelectSolsticeTransit: () => void;
   onSelectEpoch: (epochId: string) => void;
   onSeekHarp: () => void;
   onToggleAudioTour: () => void;
+  onToggleAudioMute: () => void;
   onCycleWalkSpeed: () => WalkSpeedMode;
   onToggleTurnMode: () => TurnMode;
   onToggleTeleport: () => boolean;
   onDispatchNPE: () => void;
   onToggleSkyMode: () => void;
+  onHideAllMenus: () => void;
   onMenuOpenChanged: (open: boolean) => void;
 }
 
@@ -32,27 +36,40 @@ const _lookMat = new THREE.Matrix4();
 const _targetQuat = new THREE.Quaternion();
 const _upVec = new THREE.Vector3(0, 1, 0);
 
+const ACTIVE_TAB_BG = 'rgba(16, 185, 129, 0.34)';
+const INACTIVE_TAB_BG = 'rgba(255, 255, 255, 0.06)';
+const ACTIVE_TAB_BORDER = 'rgba(110, 231, 183, 0.72)';
+const INACTIVE_TAB_BORDER = 'rgba(255, 255, 255, 0.12)';
+
 /**
- * Collapsible Spatial Compass Menu + Left-Palm Wrist Quick-Toggle built with XR Blocks spatial UI.
- * - Floating Compass Menu (`xb.UICard`): Follows the user gently (`FollowHead` + `FaceCamera`),
- *   smoothly animates open/closed (`VisibilityTransition`), and can be grabbed/repositioned in 3D.
- * - Left-Palm Wrist Toggle (`xb.UICard`): Tracks `user.hands.getWrist(LEFT)` (or left XR controller)
- *   and reveals itself when the user turns their left palm upward toward their face in XR.
+ * Intuitive 3-Tab Spatial Grove Menu + Left-Palm XR Wrist Quick-Toggle.
+ * - Floating Grove Menu (`xb.UICard`): Organized cleanly into Places, Movement,
+ *   and World & Audio tabs with explicit non-destructive Close & Hide All buttons
+ *   (never exits the application).
+ * - Left-Palm Wrist Card (`xb.UICard`): Tracks `user.hands.getWrist(LEFT)` (or left
+ *   controller fallback) in WebXR with palm-upward hysteresis.
  */
 export class SpatialCompassMenu extends xb.Script {
   private callbacks: SpatialCompassMenuCallbacks;
   private getTelemetry: () => NavigationTelemetry;
 
-  // Floating Spatial Compass Menu
+  // Floating Spatial Menu root & tabs
   private compassCard: xb.UICard | null = null;
   private compassTransition: xb.VisibilityTransition | null = null;
   private headingText: xb.UIText | null = null;
-  private landmarkText: xb.UIText | null = null;
   private relicsBadgeText: xb.UIText | null = null;
+
+  private activeTab: CompassMenuTab = 'places';
+  private tabButtons = new Map<CompassMenuTab, xb.UIButton>();
+  private tabPanels = new Map<CompassMenuTab, xb.UIPanel>();
+  private tabHost: xb.UIPanel | null = null;
+
+  // Synchronized stateful buttons
   private speedButton: xb.UIButton | null = null;
   private turnButton: xb.UIButton | null = null;
   private teleportButton: xb.UIButton | null = null;
   private tourButton: xb.UIButton | null = null;
+  private audioButton: xb.UIButton | null = null;
   private skyButton: xb.UIButton | null = null;
   private epochButtons = new Map<string, xb.UIButton>();
   private menuOpen = false;
@@ -82,29 +99,11 @@ export class SpatialCompassMenu extends xb.Script {
 
   private buildCompassMenuCard() {
     this.headingText = new xb.UIText({
-      text: 'N · 0° · 0.0m from Sanctuary',
+      text: 'N 0° · Eye of Providence Sanctuary',
+      pointerEvents: 'none',
       style: {
-        fontSize: 15,
-        fontWeight: 'bold',
+        fontSize: 14,
         color: '#6ee7b7',
-      },
-    });
-
-    this.landmarkText = new xb.UIText({
-      text: 'Nearest: Eye of Providence Sanctuary',
-      style: {
-        fontSize: 13,
-        color: '#fde68a',
-        opacity: 0.9,
-      },
-    });
-
-    this.relicsBadgeText = new xb.UIText({
-      text: 'Relics 0/6 · Aurora 0/3 · Sunburst 0/3',
-      style: {
-        fontSize: 13,
-        fontWeight: 'bold',
-        color: '#a7f3d0',
       },
     });
 
@@ -114,7 +113,7 @@ export class SpatialCompassMenu extends xb.Script {
         flexDirection: 'row',
         justifyContent: 'space-between',
         alignItems: 'center',
-        gap: 12,
+        gap: 10,
       },
       children: [
         new xb.UIPanel({
@@ -127,13 +126,15 @@ export class SpatialCompassMenu extends xb.Script {
           children: [
             new xb.UIIcon({
               icon: 'explore',
-              style: {width: 30, height: 30, color: '#fbbf24'},
+              pointerEvents: 'none',
+              style: {width: 28, height: 28, color: '#fbbf24'},
             }),
             new xb.UIPanel({
               style: {flexDirection: 'column', gap: 2, flexGrow: 1},
               children: [
                 new xb.UIText({
-                  text: 'GROVE COMPASS & NAVIGATION',
+                  text: 'GROVE MENU',
+                  pointerEvents: 'none',
                   style: {fontSize: 18, fontWeight: 'bold', color: '#ffffff'},
                 }),
                 this.headingText,
@@ -141,37 +142,126 @@ export class SpatialCompassMenu extends xb.Script {
             }),
           ],
         }),
-        new xb.UIButton({
-          label: 'Close',
-          icon: 'close',
-          style: {fontSize: 13, paddingLeft: 10, paddingRight: 10},
-          onClick: () => this.setMenuOpen(false),
+        new xb.UIPanel({
+          style: {flexDirection: 'row', alignItems: 'center', gap: 6},
+          children: [
+            new xb.UIButton({
+              label: 'Hide All',
+              icon: 'visibility_off',
+              ariaLabel: 'Hide all menus without closing the app',
+              style: {
+                fontSize: 12,
+                paddingLeft: 10,
+                paddingRight: 10,
+                backgroundColor: 'rgba(255, 255, 255, 0.08)',
+              },
+              onClick: () => this.callbacks.onHideAllMenus(),
+            }),
+            new xb.UIButton({
+              label: 'Close',
+              icon: 'close',
+              ariaLabel: 'Close menu',
+              style: {
+                fontSize: 12,
+                paddingLeft: 10,
+                paddingRight: 10,
+                backgroundColor: 'rgba(255, 255, 255, 0.14)',
+              },
+              onClick: () => this.setMenuOpen(false),
+            }),
+          ],
         }),
       ],
     });
 
-    const telemetryBar = new xb.UIPanel({
+    // Intuitive 3-tab selector bar
+    const tabDefs: Array<{id: CompassMenuTab; label: string; icon: string}> = [
+      {id: 'places', label: 'Places', icon: 'map'},
+      {id: 'movement', label: 'Movement', icon: 'directions_walk'},
+      {id: 'world', label: 'World & Audio', icon: 'tune'},
+    ];
+
+    const tabBar = new xb.UIPanel({
       style: {
         width: '100%',
         flexDirection: 'row',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        padding: 10,
-        borderRadius: 12,
-        backgroundColor: 'rgba(255, 255, 255, 0.06)',
-        gap: 10,
+        gap: 8,
+        padding: 4,
+        borderRadius: 14,
+        backgroundColor: 'rgba(255, 255, 255, 0.04)',
       },
-      children: [this.landmarkText, this.relicsBadgeText],
+      children: tabDefs.map((tab) => {
+        const btn = new xb.UIButton({
+          label: tab.label,
+          icon: tab.icon,
+          style: {
+            flexGrow: 1,
+            fontSize: 13,
+            borderWidth: 1.5,
+            backgroundColor:
+              tab.id === this.activeTab ? ACTIVE_TAB_BG : INACTIVE_TAB_BG,
+            borderColor:
+              tab.id === this.activeTab
+                ? ACTIVE_TAB_BORDER
+                : INACTIVE_TAB_BORDER,
+          },
+          onClick: () => this.selectTab(tab.id),
+        });
+        this.tabButtons.set(tab.id, btn);
+        return btn;
+      }),
     });
 
-    this.tourButton = new xb.UIButton({
-      label: 'Audio Tour',
-      icon: 'play_arrow',
-      style: {flexGrow: 1, fontSize: 13},
-      onClick: () => this.callbacks.onToggleAudioTour(),
+    // Build each clean, focused tab panel
+    const placesPanel = this.buildPlacesTab();
+    const movementPanel = this.buildMovementTab();
+    const worldPanel = this.buildWorldTab();
+
+    this.tabPanels.set('places', placesPanel);
+    this.tabPanels.set('movement', movementPanel);
+    this.tabPanels.set('world', worldPanel);
+
+    this.tabHost = new xb.UIPanel({
+      style: {
+        width: '100%',
+        flexDirection: 'column',
+      },
+      children: [placesPanel],
     });
 
-    const landmarksRow = new xb.UIPanel({
+    this.compassTransition = new xb.VisibilityTransition({duration: 0.22});
+    this.compassCard = new xb.UICard({
+      size: {width: 0.86, height: 'auto'},
+      manipulation: true,
+      edge: true,
+      style: {
+        flexDirection: 'column',
+        gap: 12,
+        padding: 18,
+        backgroundColor: 'rgba(10, 17, 24, 0.93)',
+        borderRadius: 22,
+        borderWidth: 1.5,
+        borderColor: 'rgba(251, 191, 36, 0.36)',
+      },
+      children: [headerRow, tabBar, this.tabHost],
+    });
+    this.compassCard.name = 'Spatial Compass Menu';
+    this.compassCard.position.set(0, 1.45, -1.25);
+    this.compassCard.visible = false;
+
+    this.compassCard.add(
+      new xb.FollowHead({
+        offset: new THREE.Vector3(0, -0.04, -1.25),
+        smoothing: 0.08,
+      }),
+      new xb.FaceCamera({mode: 'cylindrical', smoothing: 0.12}),
+      this.compassTransition
+    );
+    this.add(this.compassCard);
+  }
+
+  private buildPlacesTab(): xb.UIPanel {
+    const highlightsRow = new xb.UIPanel({
       style: {width: '100%', flexDirection: 'row', gap: 8},
       children: [
         new xb.UIButton({
@@ -201,11 +291,9 @@ export class SpatialCompassMenu extends xb.Script {
             this.setMenuOpen(false);
           },
         }),
-        this.tourButton,
       ],
     });
 
-    // Two balanced 5-Epoch rows covering the full 1050-1993 Grand Forest Circle
     const makeEpochButton = (booth: (typeof GENERATIONAL_BOOTHS)[number]) => {
       const startYear = booth.eraSpan.split('–')[0].trim();
       const btn = new xb.UIButton({
@@ -236,10 +324,31 @@ export class SpatialCompassMenu extends xb.Script {
       children: GENERATIONAL_BOOTHS.slice(5, 10).map(makeEpochButton),
     });
 
+    return new xb.UIPanel({
+      style: {width: '100%', flexDirection: 'column', gap: 10},
+      children: [
+        new xb.UIText({
+          text: 'LANDMARKS & QUEST',
+          pointerEvents: 'none',
+          style: {fontSize: 11, fontWeight: 'bold', color: '#94a3b8'},
+        }),
+        highlightsRow,
+        new xb.UIText({
+          text: '10-EPOCH GRAND FOREST CIRCLE (1050 – 1993) · KEYS 1–9, 0',
+          pointerEvents: 'none',
+          style: {fontSize: 11, fontWeight: 'bold', color: '#94a3b8'},
+        }),
+        epochRowA,
+        epochRowB,
+      ],
+    });
+  }
+
+  private buildMovementTab(): xb.UIPanel {
     this.speedButton = new xb.UIButton({
       label: 'Speed: Explore',
       icon: 'directions_walk',
-      style: {flexGrow: 1, fontSize: 12},
+      style: {flexGrow: 1, fontSize: 13},
       onClick: () => {
         const mode = this.callbacks.onCycleWalkSpeed();
         this.syncSpeedLabel(mode);
@@ -249,7 +358,7 @@ export class SpatialCompassMenu extends xb.Script {
     this.turnButton = new xb.UIButton({
       label: 'Turn: Snap 30°',
       icon: 'rotate_right',
-      style: {flexGrow: 1, fontSize: 12},
+      style: {flexGrow: 1, fontSize: 13},
       onClick: () => {
         const mode = this.callbacks.onToggleTurnMode();
         this.syncTurnLabel(mode);
@@ -259,105 +368,133 @@ export class SpatialCompassMenu extends xb.Script {
     this.teleportButton = new xb.UIButton({
       label: 'Teleport: Off',
       icon: 'my_location',
-      style: {flexGrow: 1, fontSize: 12},
+      style: {flexGrow: 1, fontSize: 13},
       onClick: () => {
         const armed = this.callbacks.onToggleTeleport();
         this.syncTeleportArmed(armed);
+        if (armed) this.setMenuOpen(false);
       },
+    });
+
+    const guideCard = new xb.UIPanel({
+      style: {
+        width: '100%',
+        flexDirection: 'column',
+        gap: 6,
+        padding: 12,
+        borderRadius: 12,
+        backgroundColor: 'rgba(255, 255, 255, 0.05)',
+      },
+      children: [
+        new xb.UIText({
+          text: 'Desktop: Arrows / WASD glide (Shift sprint) · Drag to look · T teleport · M menu · H hide bar · Esc close all',
+          pointerEvents: 'none',
+          style: {fontSize: 12, lineHeight: 1.35, color: '#e2e8f0'},
+        }),
+        new xb.UIText({
+          text: 'XR Headset: Left stick walk · Right stick turn · Grip or open-ground pinch casts teleport arc · Left palm raises wrist menu',
+          pointerEvents: 'none',
+          style: {fontSize: 12, lineHeight: 1.35, color: '#a7f3d0'},
+        }),
+      ],
+    });
+
+    return new xb.UIPanel({
+      style: {width: '100%', flexDirection: 'column', gap: 10},
+      children: [
+        new xb.UIPanel({
+          style: {width: '100%', flexDirection: 'row', gap: 8},
+          children: [this.speedButton, this.turnButton, this.teleportButton],
+        }),
+        guideCard,
+      ],
+    });
+  }
+
+  private buildWorldTab(): xb.UIPanel {
+    this.tourButton = new xb.UIButton({
+      label: 'Audio Tour',
+      icon: 'play_arrow',
+      style: {flexGrow: 1, fontSize: 13},
+      onClick: () => this.callbacks.onToggleAudioTour(),
+    });
+
+    this.audioButton = new xb.UIButton({
+      label: 'Audio On',
+      icon: 'volume_up',
+      style: {flexGrow: 1, fontSize: 13},
+      onClick: () => this.callbacks.onToggleAudioMute(),
     });
 
     this.skyButton = new xb.UIButton({
       label: 'VR Forest',
       icon: 'forest',
-      style: {flexGrow: 1, fontSize: 12},
+      style: {flexGrow: 1, fontSize: 13},
       onClick: () => this.callbacks.onToggleSkyMode(),
     });
 
-    const locomotionRow = new xb.UIPanel({
-      style: {width: '100%', flexDirection: 'row', gap: 6},
-      children: [
-        this.speedButton,
-        this.turnButton,
-        this.teleportButton,
-        new xb.UIButton({
-          label: 'NPE Buy Harp',
-          icon: 'music_note',
-          style: {flexGrow: 1, fontSize: 12},
-          onClick: () => this.callbacks.onDispatchNPE(),
-        }),
-        this.skyButton,
-      ],
-    });
-
-    const controlsLegend = new xb.UIText({
-      text: 'Desktop: Arrows / WASD glide · Drag look · M menu · T teleport  |  XR: Sticks walk/turn · Grip/Pinch arc · Left palm menu',
+    this.relicsBadgeText = new xb.UIText({
+      text: 'Forest Relics 0/6 · Emerald Aurora 0/3 · Golden Sunburst 0/3',
       pointerEvents: 'none',
       style: {
         width: '100%',
-        fontSize: 12,
+        fontSize: 13,
+        fontWeight: 'bold',
         textAlign: 'center',
-        color: '#cbd5e1',
-        opacity: 0.78,
+        color: '#fde68a',
       },
     });
 
-    this.compassTransition = new xb.VisibilityTransition({duration: 0.24});
-    this.compassCard = new xb.UICard({
-      size: {width: 0.96, height: 'auto'},
-      manipulation: true,
-      edge: true,
-      style: {
-        flexDirection: 'column',
-        gap: 10,
-        padding: 18,
-        backgroundColor: 'rgba(10, 17, 24, 0.92)',
-        borderRadius: 22,
-        borderWidth: 1.5,
-        borderColor: 'rgba(251, 191, 36, 0.38)',
-      },
+    return new xb.UIPanel({
+      style: {width: '100%', flexDirection: 'column', gap: 10},
       children: [
-        headerRow,
-        telemetryBar,
-        landmarksRow,
-        new xb.UIText({
-          text: '10-EPOCH GRAND FOREST CIRCLE (1050 – 1993)',
-          pointerEvents: 'none',
-          style: {
-            fontSize: 12,
-            fontWeight: 'bold',
-            color: '#94a3b8',
-            textAlign: 'center',
-          },
+        new xb.UIPanel({
+          style: {width: '100%', flexDirection: 'row', gap: 8},
+          children: [this.tourButton, this.audioButton],
         }),
-        epochRowA,
-        epochRowB,
-        new xb.UIText({
-          text: 'LOCOMOTION & WORLD CONTROLS',
-          pointerEvents: 'none',
-          style: {
-            fontSize: 12,
-            fontWeight: 'bold',
-            color: '#94a3b8',
-            textAlign: 'center',
-          },
+        new xb.UIPanel({
+          style: {width: '100%', flexDirection: 'row', gap: 8},
+          children: [
+            new xb.UIButton({
+              label: 'Summon NPE Buyer',
+              icon: 'music_note',
+              style: {flexGrow: 1, fontSize: 13},
+              onClick: () => {
+                this.callbacks.onDispatchNPE();
+                this.setMenuOpen(false);
+              },
+            }),
+            this.skyButton,
+          ],
         }),
-        locomotionRow,
-        controlsLegend,
+        new xb.UIPanel({
+          style: {
+            width: '100%',
+            padding: 10,
+            borderRadius: 12,
+            backgroundColor: 'rgba(255, 255, 255, 0.05)',
+          },
+          children: [this.relicsBadgeText],
+        }),
       ],
     });
-    this.compassCard.name = 'Spatial Compass Menu';
-    this.compassCard.position.set(0, 1.45, -1.25);
-    this.compassCard.visible = false;
+  }
 
-    this.compassCard.add(
-      new xb.FollowHead({
-        offset: new THREE.Vector3(0, -0.05, -1.25),
-        smoothing: 0.08,
-      }),
-      new xb.FaceCamera({mode: 'cylindrical', smoothing: 0.12}),
-      this.compassTransition
-    );
-    this.add(this.compassCard);
+  private selectTab(nextTab: CompassMenuTab) {
+    if (this.activeTab === nextTab || !this.tabHost) return;
+    const prevPanel = this.tabPanels.get(this.activeTab);
+    const nextPanel = this.tabPanels.get(nextTab);
+    if (!nextPanel) return;
+
+    if (prevPanel) this.tabHost.remove(prevPanel);
+    this.tabHost.add(nextPanel);
+    this.activeTab = nextTab;
+
+    for (const [id, btn] of this.tabButtons.entries()) {
+      const active = id === nextTab;
+      btn.style.backgroundColor = active ? ACTIVE_TAB_BG : INACTIVE_TAB_BG;
+      btn.style.borderColor = active ? ACTIVE_TAB_BORDER : INACTIVE_TAB_BORDER;
+    }
   }
 
   /**
@@ -389,7 +526,7 @@ export class SpatialCompassMenu extends xb.Script {
       },
       children: [
         new xb.UIText({
-          text: 'WRIST COMPASS',
+          text: 'WRIST MENU',
           pointerEvents: 'none',
           style: {
             fontSize: 11,
@@ -399,17 +536,17 @@ export class SpatialCompassMenu extends xb.Script {
           },
         }),
         new xb.UIButton({
-          label: 'Menu',
+          label: 'Grove Menu',
           icon: 'explore',
           style: {fontSize: 13, width: '100%'},
           onClick: () => this.toggleMenu(),
         }),
         this.wristTeleportButton,
         new xb.UIButton({
-          label: 'Sanctuary',
-          icon: 'visibility',
+          label: 'Hide All UI',
+          icon: 'visibility_off',
           style: {fontSize: 13, width: '100%'},
-          onClick: () => this.callbacks.onSelectSanctuary(),
+          onClick: () => this.callbacks.onHideAllMenus(),
         }),
       ],
     });
@@ -479,6 +616,12 @@ export class SpatialCompassMenu extends xb.Script {
     this.tourButton.icon = running ? 'stop' : 'play_arrow';
   }
 
+  syncAudioMuted(muted: boolean) {
+    if (!this.audioButton) return;
+    this.audioButton.label = muted ? 'Muted' : 'Audio On';
+    this.audioButton.icon = muted ? 'volume_off' : 'volume_up';
+  }
+
   syncSkyMode(vrForest: boolean) {
     if (!this.skyButton) return;
     this.skyButton.label = vrForest ? 'VR Forest' : 'AR Pass';
@@ -493,8 +636,8 @@ export class SpatialCompassMenu extends xb.Script {
   }) {
     if (this.relicsBadgeText) {
       this.relicsBadgeText.text = counts.allFound
-        ? 'All 6 Relics Awakened · Convergence!'
-        : `Relics ${counts.total}/6 · Aurora ${counts.green}/3 · Sunburst ${counts.yellow}/3`;
+        ? 'All 6 Harps of God Awakened · Sanctuary Convergence!'
+        : `Forest Relics ${counts.total}/6 · Emerald Aurora ${counts.green}/3 · Golden Sunburst ${counts.yellow}/3`;
     }
   }
 
@@ -511,10 +654,7 @@ export class SpatialCompassMenu extends xb.Script {
   private refreshTelemetry() {
     const t = this.getTelemetry();
     if (this.headingText) {
-      this.headingText.text = `${t.cardinal} · ${t.headingDeg}° · ${t.distanceToSanctuary.toFixed(1)}m from Sanctuary`;
-    }
-    if (this.landmarkText) {
-      this.landmarkText.text = `Nearest: ${t.nearestLandmark}`;
+      this.headingText.text = `${t.cardinal} ${t.headingDeg}° · ${t.nearestLandmark} (${t.distanceToSanctuary.toFixed(1)}m)`;
     }
   }
 
@@ -564,7 +704,6 @@ export class SpatialCompassMenu extends xb.Script {
     const distToHead = _toCamera.length();
     _toCamera.normalize();
 
-    // Wrist local +Y (or -Y depending on hand joint orientation) facing viewer / upward
     _wristPalmNormal.set(0, 1, 0).applyQuaternion(_wristWorldQuat).normalize();
     const facingScore = Math.max(
       _wristPalmNormal.dot(_toCamera),

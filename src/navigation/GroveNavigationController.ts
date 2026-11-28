@@ -25,6 +25,8 @@ export interface NavigationTelemetry {
 export interface GroveNavigationCallbacks {
   onManualNavigationStart: () => void;
   onToggleMenu: () => void;
+  onToggleHud: () => void;
+  onEscapePressed: () => void;
   onTeleportArmedChanged: (armed: boolean) => void;
   onStatusMessage: (message: string) => void;
   onQuickEpochIndex?: (index: number) => void;
@@ -432,6 +434,10 @@ export class GroveNavigationController extends xb.Script {
         this.callbacks.onToggleMenu();
         return;
       }
+      if (code === 'KeyH') {
+        this.callbacks.onToggleHud();
+        return;
+      }
       if (code === 'KeyT') {
         const armed = this.toggleTeleportArmed();
         this.callbacks.onStatusMessage(
@@ -445,7 +451,9 @@ export class GroveNavigationController extends xb.Script {
         if (this.teleportArmed) {
           this.setTeleportArmed(false);
           this.callbacks.onStatusMessage('Teleport Aim canceled.');
+          return;
         }
+        this.callbacks.onEscapePressed();
         return;
       }
       if (
