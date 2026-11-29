@@ -300,8 +300,6 @@ export class LineageGroveApp extends xb.Script {
     this.buildControlOverlay();
 
     this.audio.setSubtitleCallback((text) => this.setSubtitle(text));
-    // Preload local in-browser neural speech model in a Web Worker (no API calls required)
-    this.audio.preloadSpeechModel();
   }
 
   private buildControlOverlay() {
@@ -651,9 +649,11 @@ export class LineageGroveApp extends xb.Script {
         this.audio.playConvergenceSymphony();
         this.focusSanctuary();
       }, 1500);
-      this.audio.narrate(
-        `${relic.secretNarration} All six Harps of God have been awakened! Emerald Aurora, the 600-year Kinship Arc, and the Golden Sunburst unite around the Eye of Providence.`
-      );
+      this.audio.narrate(relic.secretNarration, () => {
+        this.audio.narrate(
+          'All six Harps of God have been awakened! Emerald Aurora, the 600-year Kinship Arc, and the Golden Sunburst unite around the Eye of Providence.'
+        );
+      });
       return;
     }
 
