@@ -283,7 +283,7 @@ export class SpatialCompassMenu extends xb.Script {
         }),
         new xb.UIButton({
           label: 'Seek Harp',
-          icon: 'auto_awesome',
+          icon: 'flare',
           style: {
             flexGrow: 1,
             height: 42,

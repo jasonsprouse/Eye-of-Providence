@@ -1,3 +1,4 @@
+import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 
@@ -10,14 +11,19 @@ const __dirname = path.dirname(__filename);
 
 const PORT = Number(process.env.PORT || 3000);
 const HOST = '0.0.0.0';
-const IS_PROD = process.env.NODE_ENV === 'production';
+const IS_PROD =
+  process.env.NODE_ENV === 'production' ||
+  process.env.npm_lifecycle_event === 'start';
 
 const ALLOWED_VOICES = new Set(['Kore', 'Charon', 'Puck', 'Fenrir', 'Zephyr']);
 const DEFAULT_VOICE = 'Kore';
 const MAX_TTS_CHARS = 1800;
 const MAX_SERVER_CACHE_ENTRIES = 80;
+const QUOTA_BACKOFF_MS = 10 * 60_000;
 
 const wavCache = new Map<string, Buffer>();
+let ttsBackoffUntil = 0;
+let ttsBackoffReason = '';
 
 function getCachedWav(key: string): Buffer | null {
   const existing = wavCache.get(key);
@@ -122,9 +128,20 @@ async function startServer() {
       return;
     }
 
+    if (Date.now() < ttsBackoffUntil) {
+      res.status(503).json({
+        error: ttsBackoffReason || 'Neural voice paused; using browser speech fallback.',
+        fallback: true,
+      });
+      return;
+    }
+
     const ai = getGenAIClient();
     if (!ai) {
-      res.status(503).json({error: 'Neural voice service not configured.'});
+      res.status(503).json({
+        error: 'Neural voice service not configured.',
+        fallback: true,
+      });
       return;
     }
 
@@ -188,26 +205,66 @@ async function startServer() {
       res.send(wavBuffer);
     } catch (error: unknown) {
       const errObj = error as {status?: number; message?: string};
-      console.error('TTS synthesis error:', errObj?.status, errObj?.message);
+      const status = errObj?.status;
+      const msg = String(errObj?.message ?? '');
+      const isQuotaOrBilling =
+        status === 402 ||
+        status === 429 ||
+        /RESOURCE_EXHAUSTED|prepayment|credits|billing|quota/i.test(msg);
+
+      if (isQuotaOrBilling) {
+        ttsBackoffUntil = Date.now() + QUOTA_BACKOFF_MS;
+        ttsBackoffReason =
+          'Neural voice credits exhausted; using browser speech fallback.';
+        console.warn(
+          `[TTS] Neural voice paused for 10m (HTTP ${status ?? 'quota'}) — clients will use browser speech fallback.`
+        );
+        res.status(503).json({
+          error: ttsBackoffReason,
+          fallback: true,
+        });
+        return;
+      }
+
+      console.warn('TTS synthesis fallback triggered:', status, msg);
       res.status(502).json({
         error: 'Speech synthesis temporarily unavailable.',
+        fallback: true,
       });
     }
   });
 
-  if (IS_PROD) {
+  app.get('/favicon.ico', (_req: Request, res: Response) => {
+    res.status(204).end();
+  });
+
+  const serveBuiltDist = () => {
     const distDir = path.resolve(__dirname, 'dist');
+    const indexPath = path.join(distDir, 'index.html');
+    if (!fs.existsSync(indexPath)) {
+      console.warn(
+        'Production dist/index.html not found. Run `npm run build` first.'
+      );
+    }
     app.use(express.static(distDir));
     app.use((_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
+      res.sendFile(indexPath);
     });
+  };
+
+  if (IS_PROD) {
+    serveBuiltDist();
   } else {
-    const {createServer: createViteServer} = await import('vite');
-    const vite = await createViteServer({
-      server: {middlewareMode: true},
-      appType: 'spa',
-    });
-    app.use(vite.middlewares);
+    try {
+      const {createServer: createViteServer} = await import('vite');
+      const vite = await createViteServer({
+        server: {middlewareMode: true},
+        appType: 'spa',
+      });
+      app.use(vite.middlewares);
+    } catch {
+      serveBuiltDist();
+    }
   }
 
   app.listen(PORT, HOST, () => {

@@ -327,7 +327,7 @@ export class LineageGroveApp extends xb.Script {
         this.questProgressText,
         new xb.UIButton({
           label: 'Hide',
-          icon: 'expand_more',
+          icon: 'keyboard_arrow_down',
           ariaLabel: 'Hide navigation bar without closing the app',
           style: {
             height: 30,
@@ -450,7 +450,7 @@ export class LineageGroveApp extends xb.Script {
       children: [
         new xb.UIButton({
           label: 'Menu',
-          icon: 'expand_less',
+          icon: 'keyboard_arrow_up',
           ariaLabel: 'Show navigation bar and menus',
           style: {
             width: '100%',

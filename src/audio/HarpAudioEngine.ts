@@ -496,11 +496,17 @@ export class HarpAudioEngine {
 
       const contentType = response.headers.get('content-type') ?? '';
       if (!response.ok || !contentType.toLowerCase().includes('audio/')) {
-        // Static hosts (e.g. GitHub Pages) return 404/405 or text/html SPA fallback
+        // Back off immediately on billing/quota exhaustion, unconfigured server, or static hosting
         if (
+          response.status === 402 ||
+          response.status === 429 ||
+          response.status === 503
+        ) {
+          this.ttsUnavailableUntil = performance.now() + 10 * 60_000;
+        } else if (
           response.status === 404 ||
           response.status === 405 ||
-          response.status === 503 ||
+          response.status === 502 ||
           !contentType.toLowerCase().includes('audio/')
         ) {
           this.ttsUnavailableUntil =

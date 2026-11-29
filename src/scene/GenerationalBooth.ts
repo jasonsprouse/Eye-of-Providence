@@ -28,6 +28,8 @@ export interface BoothCallbacks {
   onOpenHoloScene: (sceneId: HoloSceneId) => void;
 }
 
+const _cardBackOffset = new THREE.Vector3();
+
 /**
  * Outdoor timber-and-stone Epoch Presentation Booth combining:
  * - Multi-part architectural forest pavilion with bespoke animated 3D Guild/Venus motif
@@ -368,7 +370,7 @@ export class GenerationalBooth extends xb.Script {
       secondaryRowChildren.push(
         new xb.UIButton({
           label: 'Summon NPE',
-          icon: 'auto_awesome',
+          icon: 'flare',
           style: {flexGrow: 1.1},
           onClick: () => {
             this.audio.pluckNote(5, 'Y-Harp', 0.16);
@@ -592,10 +594,20 @@ export class GenerationalBooth extends xb.Script {
     }
 
     this.cardEffectMesh = new THREE.Mesh(geo, this.cardEffectMat);
-    this.cardEffectMesh.position.set(0, 0, -0.028);
     this.cardEffectMesh.xb = {pointerEvents: 'none'};
-    this.card.add(this.cardEffectMesh);
+    // UICard only accepts UI elements and TransformScripts, so mount backdrop on the booth and follow card transform
+    this.add(this.cardEffectMesh);
+    this.syncCardEffectTransform();
     this.disposables.push(geo, this.cardEffectMat);
+  }
+
+  private syncCardEffectTransform() {
+    if (!this.card || !this.cardEffectMesh) return;
+    _cardBackOffset.set(0, 0, -0.028).applyQuaternion(this.card.quaternion);
+    this.cardEffectMesh.position.copy(this.card.position).add(_cardBackOffset);
+    this.cardEffectMesh.quaternion.copy(this.card.quaternion);
+    this.cardEffectMesh.scale.copy(this.card.scale);
+    this.cardEffectMesh.visible = this.card.visible;
   }
 
   private toggleSecretLayer() {
@@ -790,6 +802,7 @@ export class GenerationalBooth extends xb.Script {
     }
     if (this.cardEffectMat) {
       this.cardEffectMat.uniforms.uTime.value = this.glowPhase;
+      this.syncCardEffectTransform();
     }
   }
 
