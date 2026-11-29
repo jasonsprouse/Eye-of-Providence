@@ -229,7 +229,7 @@ export class LineageGroveApp extends xb.Script {
           const armed = this.navigation?.toggleTeleportArmed() ?? false;
           this.setSubtitle(
             armed
-              ? 'Teleport Aim armed · Point at any forest floor spot and click or pinch to move.'
+              ? 'Teleport Aim armed | Point at any forest floor spot and click or pinch to move.'
               : 'Teleport Aim disarmed.'
           );
           return armed;
@@ -261,7 +261,7 @@ export class LineageGroveApp extends xb.Script {
 
   private buildControlOverlay() {
     this.questProgressText = new xb.UIText({
-      text: `N 0° · Eye of Providence Sanctuary · ${this.questStatusBase}`,
+      text: `N 0° | Eye of Providence Sanctuary | ${this.questStatusBase}`,
       pointerEvents: 'none',
       style: {
         flexGrow: 1,
@@ -303,7 +303,7 @@ export class LineageGroveApp extends xb.Script {
     });
 
     this.subtitleText = new xb.UIText({
-      text: 'Arrows / WASD glide · Drag to look · Open Menu for pavilions & controls.',
+      text: 'Arrows / WASD glide | Drag to look | Open Menu for pavilions & controls.',
       pointerEvents: 'none',
       style: {
         width: '100%',
@@ -343,7 +343,7 @@ export class LineageGroveApp extends xb.Script {
         const armed = this.navigation?.toggleTeleportArmed() ?? false;
         this.setSubtitle(
           armed
-            ? 'Teleport Aim armed · Point at any forest floor spot and click or pinch to glide there.'
+            ? 'Teleport Aim armed | Point at any forest floor spot and click or pinch to glide there.'
             : 'Teleport Aim disarmed.'
         );
       },
@@ -459,7 +459,7 @@ export class LineageGroveApp extends xb.Script {
     this.audio.pluckNote(0, 'Y-Harp', 0.14);
     this.navigation?.focusSanctuary();
     this.setSubtitle(
-      'Eye of Providence Sanctuary · Autonomous NPEs study the 10-Epoch Circle and acquire Harps of God here.'
+      'Eye of Providence Sanctuary | Autonomous NPEs study the 10-Epoch Circle and acquire Harps of God here.'
     );
   }
 
@@ -475,7 +475,7 @@ export class LineageGroveApp extends xb.Script {
       this.solsticeTransit?.startShowcaseSweep(true);
     }
     this.setSubtitle(
-      'Newport Tower Solstice Alignment (c. 1677) · Watch winter solstice sunlight ignite the Reddish Oval Keystone.'
+      'Newport Tower Solstice Alignment (c. 1677) | Watch winter solstice sunlight ignite the Reddish Oval Keystone.'
     );
   }
 
@@ -489,7 +489,7 @@ export class LineageGroveApp extends xb.Script {
     );
 
     this.setSubtitle(
-      `Epoch ${booth.data.roman}: ${booth.data.title} (${booth.data.eraSpan}) · ${booth.data.sourceCitation}`
+      `Epoch ${booth.data.roman}: ${booth.data.title} (${booth.data.eraSpan}) | ${booth.data.sourceCitation}`
     );
   }
 
@@ -571,7 +571,7 @@ export class LineageGroveApp extends xb.Script {
     this.compassMenu?.syncQuestProgress(counts);
 
     this.questStatusBase = counts.allFound
-      ? '6/6 Relics · Convergence'
+      ? '6/6 Relics | Convergence'
       : `${counts.total}/6 Relics`;
     if (this.questProgressText) {
       this.questProgressText.style.color =
@@ -609,11 +609,16 @@ export class LineageGroveApp extends xb.Script {
 
   private handleNodeSelected(
     booth: GenerationalBooth,
-    node: AncestorNodeData
+    _node: AncestorNodeData
   ) {
-    this.setSubtitle(
-      `Epoch ${booth.data.roman} · ${node.name} (${node.location}): ${node.surnameVariant}`
-    );
+    if (this.tourActive) {
+      this.stopGuidedTour();
+    }
+    for (const other of this.booths) {
+      if (other !== booth) {
+        other.clearSpeakingState();
+      }
+    }
   }
 
   private handleNPEPurchase(evt: HarpPurchaseEvent) {
@@ -624,6 +629,11 @@ export class LineageGroveApp extends xb.Script {
 
   private toggleAudio() {
     const muted = this.audio.toggleMute();
+    if (muted) {
+      for (const booth of this.booths) {
+        booth.clearSpeakingState();
+      }
+    }
     if (this.audioButton) {
       this.audioButton.label = muted ? 'Muted' : 'Audio On';
       this.audioButton.icon = muted ? 'volume_off' : 'volume_up';
@@ -670,7 +680,7 @@ export class LineageGroveApp extends xb.Script {
     }
     this.audio.stopNarration();
     for (const booth of this.booths) {
-      booth.setNarratingState(false);
+      booth.clearSpeakingState();
     }
     if (this.tourButton) {
       this.tourButton.label = 'Audio Tour';
@@ -727,6 +737,10 @@ export class LineageGroveApp extends xb.Script {
     }
   }
 
+  onXRSessionStarted() {
+    this.audio.ensureAudio();
+  }
+
   onSelectStart() {
     this.audio.ensureAudio();
   }
@@ -734,7 +748,7 @@ export class LineageGroveApp extends xb.Script {
   private refreshDockTelemetry() {
     if (!this.questProgressText || !this.navigation) return;
     const t = this.navigation.getTelemetry();
-    this.questProgressText.text = `${t.cardinal} ${t.headingDeg}° · ${t.nearestLandmark} · ${this.questStatusBase}`;
+    this.questProgressText.text = `${t.cardinal} ${t.headingDeg}° | ${t.nearestLandmark} | ${this.questStatusBase}`;
   }
 
   update() {

@@ -93,7 +93,7 @@ export class SpatialCompassMenu extends xb.Script {
 
   private buildCompassMenuCard() {
     this.headingText = new xb.UIText({
-      text: 'N 0° · Eye of Providence Sanctuary · 0.0m',
+      text: 'N 0° | Eye of Providence Sanctuary | 0.0m',
       pointerEvents: 'none',
       style: {
         fontSize: 13,
@@ -286,7 +286,7 @@ export class SpatialCompassMenu extends xb.Script {
     const makeEpochButton = (booth: (typeof GENERATIONAL_BOOTHS)[number]) => {
       const startYear = booth.eraSpan.split('–')[0].trim();
       const btn = new xb.UIButton({
-        label: `${booth.roman} · ${startYear}`,
+        label: `${booth.roman} | ${startYear}`,
         ariaLabel: `Jump to Epoch ${booth.roman}: ${booth.title}`,
         style: {
           flexGrow: 1,
@@ -325,7 +325,7 @@ export class SpatialCompassMenu extends xb.Script {
         highlightsRow,
         createHairlineDivider(),
         new xb.UIText({
-          text: 'Chronological Pavilions · 1050 – 1993  (Shortcuts: Keys 1–9, 0)',
+          text: 'Chronological Pavilions | 1050 – 1993  (Shortcuts: Keys 1–9, 0)',
           pointerEvents: 'none',
           style: {fontSize: 13, fontWeight: 'medium', color: GROVE_UI.textMuted},
         }),
@@ -379,7 +379,7 @@ export class SpatialCompassMenu extends xb.Script {
           style: {width: '100%', flexDirection: 'column', gap: 6},
           children: [
             new xb.UIText({
-              text: 'Desktop  ·  Arrows or WASD to glide (Shift sprints) · Drag to look · T to teleport · M for menu · H or Esc hides UI',
+              text: 'Desktop  |  Arrows or WASD to glide (Shift sprints) | Drag to look | T to teleport | M for menu | H or Esc hides UI',
               pointerEvents: 'none',
               style: {
                 fontSize: 13,
@@ -388,7 +388,7 @@ export class SpatialCompassMenu extends xb.Script {
               },
             }),
             new xb.UIText({
-              text: 'XR Headset  ·  Left stick walks · Right stick turns · Grip or open-ground pinch casts teleport arc · Left palm opens wrist menu',
+              text: 'XR Headset  |  Left stick walks | Right stick turns | Grip or open-ground pinch casts teleport arc | Left palm opens wrist menu',
               pointerEvents: 'none',
               style: {
                 fontSize: 13,
@@ -425,7 +425,7 @@ export class SpatialCompassMenu extends xb.Script {
     });
 
     this.relicsBadgeText = new xb.UIText({
-      text: 'Forest Relics: 0 of 6  ·  Emerald Aurora: 0 of 3  ·  Golden Sunburst: 0 of 3',
+      text: 'Forest Relics: 0 of 6  |  Emerald Aurora: 0 of 3  |  Golden Sunburst: 0 of 3',
       pointerEvents: 'none',
       style: {
         width: '100%',
@@ -631,8 +631,8 @@ export class SpatialCompassMenu extends xb.Script {
   }) {
     if (this.relicsBadgeText) {
       this.relicsBadgeText.text = counts.allFound
-        ? 'All 6 Harps of God Awakened  ·  Sanctuary Convergence Complete'
-        : `Forest Relics: ${counts.total} of 6  ·  Emerald Aurora: ${counts.green} of 3  ·  Golden Sunburst: ${counts.yellow} of 3`;
+        ? 'All 6 Harps of God Awakened  |  Sanctuary Convergence Complete'
+        : `Forest Relics: ${counts.total} of 6  |  Emerald Aurora: ${counts.green} of 3  |  Golden Sunburst: ${counts.yellow} of 3`;
     }
   }
 
@@ -652,7 +652,7 @@ export class SpatialCompassMenu extends xb.Script {
   private refreshTelemetry() {
     const t = this.getTelemetry();
     if (this.headingText) {
-      this.headingText.text = `${t.cardinal} ${t.headingDeg}° · ${t.nearestLandmark} · ${t.distanceToSanctuary.toFixed(1)}m from Sanctuary`;
+      this.headingText.text = `${t.cardinal} ${t.headingDeg}° | ${t.nearestLandmark} | ${t.distanceToSanctuary.toFixed(1)}m from Sanctuary`;
     }
   }
 

@@ -2,5 +2,7 @@
   "name": "Lineage Grove: Harps of God",
   "description": "An immersive VR forest presentation of Sprouse-Prouse-Prous-Prouz-Prowse-Preaux genealogy, interactive 3D family trees, Eye of Providence lore, and autonomous Non-Person Entities acquiring Harps of God.",
   "requestFramePermissions": [],
-  "majorCapabilities": []
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

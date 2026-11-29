@@ -60,7 +60,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'I',
     title: 'Anglo-Norman Inception',
     eraSpan: '1050 – 1154',
-    sourceCitation: 'Discussion #57 · Epoch I & Discussion #56 §1.1',
+    sourceCitation: 'Discussion #57 | Epoch I & Discussion #56 §1.1',
     accentHex: '#34d399',
     accentColor: 0x34d399,
     motifType: 'keep',
@@ -75,7 +75,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e1-1',
-        name: '1066 · Vexillum Sancti Petri',
+        name: '1066 | Vexillum Sancti Petri',
         era: '1066',
         location: 'Normandy → Hastings',
         surnameVariant: 'de Préaux / de Pirou',
@@ -91,7 +91,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e1-2',
-        name: '1087 · Colchester Castle Keep',
+        name: '1087 | Colchester Castle Keep',
         era: '1086 – 1096',
         location: 'Colchester, Essex',
         surnameVariant: 'Eudo Dapifer (de Préaux)',
@@ -107,7 +107,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e1-3',
-        name: '1113 · Savigny Abbey Charter',
+        name: '1113 | Savigny Abbey Charter',
         era: 'March 7, 1113',
         location: 'Avranches, Normandy',
         surnameVariant: 'Willelmus de Pirou',
@@ -123,7 +123,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e1-4',
-        name: '1121 · Queen Adeliza Precept',
+        name: '1121 | Queen Adeliza Precept',
         era: '1120 – 1123',
         location: 'London & Barfleur',
         surnameVariant: 'Gulielmus Pirou Dapifer',
@@ -139,7 +139,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e1-5',
-        name: '1130 · Pipe Roll & Chedzoy',
+        name: '1130 | Pipe Roll & Chedzoy',
         era: '1130 – 1140s',
         location: 'Exchequer & Somerset',
         surnameVariant: 'de Pirou Barony',
@@ -161,7 +161,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'II',
     title: 'Templars & Cross-Channel Partition',
     eraSpan: '1154 – 1215',
-    sourceCitation: 'Discussion #57 · Epoch II & Discussion #56 §1.2',
+    sourceCitation: 'Discussion #57 | Epoch II & Discussion #56 §1.2',
     accentHex: '#38bdf8',
     accentColor: 0x38bdf8,
     motifType: 'templar',
@@ -175,7 +175,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e2-1',
-        name: '1160 · Templar Castellan of Gisors',
+        name: '1160 | Templar Castellan of Gisors',
         era: '1158 – 1161',
         location: 'Gisors, Norman Vexin',
         surnameVariant: 'Robert de Pirou',
@@ -191,7 +191,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e2-2',
-        name: '1180 · Exeter–Rouen Wool Conduit',
+        name: '1180 | Exeter–Rouen Wool Conduit',
         era: '1180',
         location: 'Dartmoor → Exeter Quay → Rouen',
         surnameVariant: 'Osbert de Préaux',
@@ -207,7 +207,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e2-3',
-        name: '1191 · Battle of Joppa Rescue',
+        name: '1191 | Battle of Joppa Rescue',
         era: 'September 1191',
         location: 'Joppa, Third Crusade',
         surnameVariant: 'William de Préaux',
@@ -223,7 +223,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e2-4',
-        name: '1204 · Fall of Rouen Hedge',
+        name: '1204 | Fall of Rouen Hedge',
         era: '1200 – 1204',
         location: 'Rouen, Channel Islands & Devon',
         surnameVariant: 'Peter & John de Préaux',
@@ -239,7 +239,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e2-5',
-        name: '1207 · Earliest "le Pruz" Roll',
+        name: '1207 | Earliest "le Pruz" Roll',
         era: '1207 (9 John)',
         location: 'Curia Regis Rolls, England',
         surnameVariant: 'Richard le Pruz',
@@ -261,7 +261,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'III',
     title: 'Gidleigh Castle & Imperial Crown',
     eraSpan: '1216 – 1316',
-    sourceCitation: 'Discussion #57 · Epoch III & Discussion #56 §1.2, §2.2',
+    sourceCitation: 'Discussion #57 | Epoch III & Discussion #56 §1.2, §2.2',
     accentHex: '#fbbf24',
     accentColor: 0xf59e0b,
     motifType: 'crown',
@@ -276,7 +276,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e3-1',
-        name: '1224 · Chagford Bridge Seisin',
+        name: '1224 | Chagford Bridge Seisin',
         era: '1224',
         location: 'River Teign, Dartmoor',
         surnameVariant: 'le Prouz',
@@ -292,7 +292,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e3-2',
-        name: '1228 · Kideleg Lawsuit (Loop Root)',
+        name: '1228 | Kideleg Lawsuit (Loop Root)',
         era: 'June 30, 1228',
         location: 'Exeter Justices Itinerant',
         surnameVariant: 'William le Pruz & Alice de Kideleg',
@@ -308,7 +308,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e3-3',
-        name: '1256 · King of the Romans',
+        name: '1256 | King of the Romans',
         era: '1240 – 1259',
         location: 'Dartmoor → Aachen',
         surnameVariant: 'Richard of Cornwall',
@@ -324,7 +324,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e3-4',
-        name: '1269 · High Sheriff of Devon',
+        name: '1269 | High Sheriff of Devon',
         era: '1269 – 1270',
         location: 'Devonshire County Apex',
         surnameVariant: 'Sir William II le Pruz',
@@ -340,7 +340,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e3-5',
-        name: '1300 · Gidleigh Castle Keep',
+        name: '1300 | Gidleigh Castle Keep',
         era: 'c. 1281 – 1316',
         location: 'Gidleigh, Dartmoor',
         surnameVariant: 'Sir William III le Prouz',
@@ -362,7 +362,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'IV',
     title: 'Stannary & Guild Mechanics',
     eraSpan: '1316 – 1500',
-    sourceCitation: 'Discussion #57 · Epoch IV & Discussion #56 §2.1',
+    sourceCitation: 'Discussion #57 | Epoch IV & Discussion #56 §2.1',
     accentHex: '#2dd4bf',
     accentColor: 0x14b8a6,
     motifType: 'stannary',
@@ -376,10 +376,10 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e4-1',
-        name: '1316 · Gidleigh Partition',
+        name: '1316 | Gidleigh Partition',
         era: '1316 – 1328',
         location: 'Gidleigh & Chagford, Devon',
-        surnameVariant: 'Alice de Moels · William of Chagford',
+        surnameVariant: 'Alice de Moels | William of Chagford',
         role: 'Cadet Patrilineage',
         biography:
           'Gidleigh passes to heiress Alice (le Prouz) de Moels while nephew William le Prouz sustains the patrilineal line in Chagford.',
@@ -392,7 +392,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e4-2',
-        name: '1345 · Waye Barton Deed of Release',
+        name: '1345 | Waye Barton Deed of Release',
         era: '1345',
         location: 'Waye Manor, River Teign',
         surnameVariant: 'William Prouz',
@@ -424,7 +424,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e4-4',
-        name: '1410s · Orchard of Combe Martin',
+        name: '1410s | Orchard of Combe Martin',
         era: 'c. 1410 – 1450',
         location: 'Chagford & North Devon',
         surnameVariant: 'John Prouz & Jane Orchard',
@@ -440,7 +440,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e4-5',
-        name: '1480 · Lawrence Prouz Born',
+        name: '1480 | Lawrence Prouz Born',
         era: '1480',
         location: 'Chagford → Exeter Quay',
         surnameVariant: 'Lawrence Prouz',
@@ -462,7 +462,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'V',
     title: 'Tudor Civic Oligarchy & 1638 Press',
     eraSpan: '1500 – 1642',
-    sourceCitation: 'Discussion #57 · Epoch V & Discussion #56 §2.1, §3.1',
+    sourceCitation: 'Discussion #57 | Epoch V & Discussion #56 §2.1, §3.1',
     accentHex: '#a78bfa',
     accentColor: 0xa78bfa,
     motifType: 'press',
@@ -477,7 +477,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e5-1',
-        name: '1515 · Barking Rolls "S-" Prefix',
+        name: '1515 | Barking Rolls "S-" Prefix',
         era: '1512 – 1536',
         location: 'Barking, Essex',
         surnameVariant: 'Bartholomew Prouz',
@@ -493,7 +493,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e5-2',
-        name: '1538 · 1st Sword Bearer of Exeter',
+        name: '1538 | 1st Sword Bearer of Exeter',
         era: '1538',
         location: 'Exeter Guildhall, Devon',
         surnameVariant: 'Lawrence Prouz (1480–1548)',
@@ -509,7 +509,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e5-3',
-        name: '1578 & 1589 · Mayor Richard Prouz',
+        name: '1578 & 1589 | Mayor Richard Prouz',
         era: '1578 – 1602',
         location: 'Exeter & Parliament',
         surnameVariant: 'Richard Prouz & Anne Vaughan',
@@ -525,7 +525,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e5-4',
-        name: '1580–91 · Vintry Ward Merchants',
+        name: '1580–91 | Vintry Ward Merchants',
         era: '1580 – 1591',
         location: 'Thames Wharves, London',
         surnameVariant: 'Thomas & Alice Prouz',
@@ -541,10 +541,10 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e5-5',
-        name: '1638 · First Printing Press',
+        name: '1638 | First Printing Press',
         era: '1638',
         location: 'John of London → Harvard',
-        surnameVariant: 'Glover · Dunster · Appleton',
+        surnameVariant: 'Glover | Dunster | Appleton',
         role: 'Guild Secretion Tier III',
         biography:
           'Elizabeth Harris Glover brings British North America’s first printing press to Massachusetts, wedding Harvard’s 1st President Henry Dunster; daughter Priscilla weds John Appleton.',
@@ -563,7 +563,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'VI',
     title: 'Chesapeake & Venus Transit',
     eraSpan: '1642 – 1775',
-    sourceCitation: 'Discussion #57 · Epoch VI & Discussion #56 §4.1–4.2',
+    sourceCitation: 'Discussion #57 | Epoch VI & Discussion #56 §4.1–4.2',
     accentHex: '#f59e0b',
     accentColor: 0xf59e0b,
     motifType: 'solstice',
@@ -579,7 +579,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e6-1',
-        name: '1664–67 · Prouse Parke & Fortune',
+        name: '1664–67 | Prouse Parke & Fortune',
         era: '1664 – 1667',
         location: 'Choptank River, Talbot Co., MD',
         surnameVariant: 'George Prouse / Sprouse',
@@ -595,7 +595,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e6-2',
-        name: '1666 · Prous & Charles Hill',
+        name: '1666 | Prous & Charles Hill',
         era: '1666 – 1672',
         location: 'Charles County, Maryland',
         surnameVariant: 'Robert Prous & Charles Hill',
@@ -611,7 +611,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e6-3',
-        name: '1668 · Talbot Wolf Bounty & Alford',
+        name: '1668 | Talbot Wolf Bounty & Alford',
         era: '1668 – 1696',
         location: 'Talbot County, Maryland',
         surnameVariant: 'George & Mary (Alford) Prouse',
@@ -627,7 +627,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e6-4',
-        name: 'c. 1677 · Newport Tower Solstice',
+        name: 'c. 1677 | Newport Tower Solstice',
         era: 'c. 1677',
         location: 'Newport, Rhode Island',
         surnameVariant: 'Reddish Oval Keystone',
@@ -643,10 +643,10 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e6-5',
-        name: '1769 · Transit of Venus (Coombs)',
+        name: '1769 | Transit of Venus (Coombs)',
         era: 'Jan 4, 1770 Letter',
         location: 'Philadelphia Observatory',
-        surnameVariant: 'Ewing · Franklin · Coombs',
+        surnameVariant: 'Ewing | Franklin | Coombs',
         role: 'Founders Scientific Circle',
         biography:
           'John Ewing’s letter to Benjamin Franklin cites Thomas Coombs Sr. & Jr. as key Philadelphia Observatory patrons for the 1769 Transit of Venus.',
@@ -665,7 +665,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'VII',
     title: 'Revolutionary Crucible & Trek',
     eraSpan: '1775 – 1830',
-    sourceCitation: 'Discussion #57 · Epoch VII & Discussion #56 §3.2, §4.1',
+    sourceCitation: 'Discussion #57 | Epoch VII & Discussion #56 §3.2, §4.1',
     accentHex: '#60a5fa',
     accentColor: 0x3b82f6,
     motifType: 'corridor',
@@ -679,10 +679,10 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e7-1',
-        name: '1776 · Eden to Gov. Thomas Johnson',
+        name: '1776 | Eden to Gov. Thomas Johnson',
         era: '1776 – 1781',
         location: 'Talbot & Caroline Co., MD',
-        surnameVariant: 'Tilghman Johnson · Sprouse',
+        surnameVariant: 'Tilghman Johnson | Sprouse',
         role: 'Revolutionary Statecraft',
         biography:
           'Royal Governor Sir Robert Eden departs; first elected Governor Thomas Johnson’s kinsman Tilghman Johnson administers the John Prouse/Sprouse estate.',
@@ -695,10 +695,10 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e7-2',
-        name: '1795 · George Sprouse & M. Appleton',
+        name: '1795 | George Sprouse & M. Appleton',
         era: '1795',
         location: 'Maryland / Massachusetts Line',
-        surnameVariant: 'Sprouse · Appleton · Hill',
+        surnameVariant: 'Sprouse | Appleton | Hill',
         role: 'Kinship Loop Step III',
         biography:
           'George Sprouse (1757–1845) weds Margaret Appleton, uniting the 1638 Glover–Dunster printing press lineage and Appleton–Hill kinship loop.',
@@ -711,7 +711,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e7-3',
-        name: '1796–1800 · Robertson Co., TN Trek',
+        name: '1796–1800 | Robertson Co., TN Trek',
         era: '1796 – 1800',
         location: 'Great Valley Rd → Cumberland Basin',
         surnameVariant: 'Sprouse & Amos Cohee',
@@ -727,7 +727,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e7-4',
-        name: '1802 · Birth of William T. Sprouse',
+        name: '1802 | Birth of William T. Sprouse',
         era: '1802',
         location: 'Robertson County, Tennessee',
         surnameVariant: 'William T. Sprouse',
@@ -743,7 +743,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e7-5',
-        name: '1812–14 · Tilghman Island Raids',
+        name: '1812–14 | Tilghman Island Raids',
         era: '1812 – 1814',
         location: 'Chesapeake Bay, Maryland',
         surnameVariant: 'Talbot Militia & Wharves',
@@ -765,7 +765,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'VIII',
     title: 'Prairie Frontier, Lincoln & Patents',
     eraSpan: '1831 – 1865',
-    sourceCitation: 'Discussion #57 · Epoch VIII & Discussion #56 §2.1, §4.3',
+    sourceCitation: 'Discussion #57 | Epoch VIII & Discussion #56 §2.1, §4.3',
     accentHex: '#fb923c',
     accentColor: 0xf97316,
     motifType: 'plow',
@@ -779,7 +779,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e8-1',
-        name: '1832 · Capt. Lincoln’s Company',
+        name: '1832 | Capt. Lincoln’s Company',
         era: 'April–May 1832',
         location: 'Northern Illinois',
         surnameVariant: 'William T. Sprouse',
@@ -795,7 +795,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e8-2',
-        name: '1839 · U.S. Patent #0006179',
+        name: '1839 | U.S. Patent #0006179',
         era: '1839',
         location: 'Sangamon / Menard Co., IL',
         surnameVariant: 'Occidental Self-Scouring Plow',
@@ -811,7 +811,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e8-3',
-        name: '1840 · Petersburg Survey Plat',
+        name: '1840 | Petersburg Survey Plat',
         era: 'April 1840',
         location: 'Petersburg, Menard Co., IL',
         surnameVariant: 'Robert Sprouse',
@@ -827,7 +827,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e8-4',
-        name: '1847–48 · Maj. Thomas L. Harris',
+        name: '1847–48 | Maj. Thomas L. Harris',
         era: '1842 – 1848',
         location: 'Cerro Gordo → U.S. Congress',
         surnameVariant: 'Appleton–Harris Circle',
@@ -843,7 +843,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e8-5',
-        name: '1861–65 · Union Officers',
+        name: '1861–65 | Union Officers',
         era: '1861 – 1865',
         location: 'Illinois Regiments',
         surnameVariant: 'Capt. Wm. Jr. & Lt. George F.',
@@ -865,7 +865,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'IX',
     title: 'Texas Capitol & 600-Yr Hill Loop',
     eraSpan: '1866 – 1910',
-    sourceCitation: 'Discussion #57 · Epoch IX & Discussion #56 §2.2, §4.2',
+    sourceCitation: 'Discussion #57 | Epoch IX & Discussion #56 §2.2, §4.2',
     accentHex: '#4ade80',
     accentColor: 0x22c55e,
     motifType: 'keystone',
@@ -880,7 +880,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e9-1',
-        name: '1880 · 600-Year Hill Loop Proof',
+        name: '1880 | 600-Year Hill Loop Proof',
         era: '1880 U.S. Census',
         location: 'Marion County, Illinois',
         surnameVariant: 'George F. Sprouse & Squire Hill',
@@ -896,7 +896,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e9-2',
-        name: '1885 · Texas Capitol Cornerstone',
+        name: '1885 | Texas Capitol Cornerstone',
         era: '1885',
         location: 'Austin, Texas',
         surnameVariant: 'Judge Z.E. Coombes',
@@ -912,7 +912,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e9-3',
-        name: '1880–86 · Kinmundy & Prairie Legacy',
+        name: '1880–86 | Kinmundy & Prairie Legacy',
         era: '1880 – 1886',
         location: 'Marion Co. & Kinmundy, IL',
         surnameVariant: 'William Sr. & Capt. William Jr.',
@@ -928,7 +928,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e9-4',
-        name: '1904 · Sen. John D. Sprouse Sr.',
+        name: '1904 | Sen. John D. Sprouse Sr.',
         era: '1904',
         location: 'Robertson County, Tennessee',
         surnameVariant: 'John Draughon Sprouse Sr.',
@@ -944,7 +944,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e9-5',
-        name: '1908 · John Alwyn Sprouse Born',
+        name: '1908 | John Alwyn Sprouse Born',
         era: '1908',
         location: 'Oregon, Pacific Northwest',
         surnameVariant: 'John Alwyn Sprouse',
@@ -966,7 +966,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     shortLabel: 'X',
     title: 'Modern Governance & Retail Apex',
     eraSpan: '1911 – 1993',
-    sourceCitation: 'Discussion #57 · Epoch X (943-Year Completion)',
+    sourceCitation: 'Discussion #57 | Epoch X (943-Year Completion)',
     accentHex: '#fde047',
     accentColor: 0xeab308,
     motifType: 'globe',
@@ -980,7 +980,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
     nodes: [
       {
         id: 'e10-1',
-        name: '1912–40 · Mayor Granville Sprouse',
+        name: '1912–40 | Mayor Granville Sprouse',
         era: '1912 – 1940',
         location: 'Greenbrier, Tennessee',
         surnameVariant: 'Granville Babbitt Sprouse',
@@ -996,7 +996,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e10-2',
-        name: '1947 · Greenbrier Historic Museum',
+        name: '1947 | Greenbrier Historic Museum',
         era: '1947',
         location: 'Greenbrier, Tennessee',
         surnameVariant: 'Sprouse Civic Residence',
@@ -1012,7 +1012,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e10-3',
-        name: '1950s–70s · Tennessee State Senate',
+        name: '1950s–70s | Tennessee State Senate',
         era: '1950s – 1980',
         location: 'Springfield & Nashville, TN',
         surnameVariant: 'Sen. John D. Sprouse Sr.',
@@ -1028,7 +1028,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e10-4',
-        name: '1950s–80 · Sprouse-Reitz Stores',
+        name: '1950s–80 | Sprouse-Reitz Stores',
         era: '1950s – 1980',
         location: 'American West & Pacific Rim',
         surnameVariant: 'John Alwyn Sprouse, CEO',
@@ -1044,7 +1044,7 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
       },
       {
         id: 'e10-5',
-        name: '1993 · 943-Year Lineage Apex',
+        name: '1993 | 943-Year Lineage Apex',
         era: '1050 – 1993',
         location: 'Portland, Oregon → Living Archive',
         surnameVariant: 'Master Lineage Chart',
@@ -1065,11 +1065,11 @@ export const GENERATIONAL_BOOTHS: GenerationalBoothData[] = [
 export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
   {
     id: 'g-harp-01',
-    name: 'G-Harp I · Colchester Keep',
+    name: 'G-Harp I | Colchester Keep',
     variant: 'G-Harp',
     edition: 'Emerald Edition #01',
     priceCredits: 144,
-    harmonicKey: 'D Lydian · 432 Hz',
+    harmonicKey: 'D Lydian | 432 Hz',
     symbolism: 'Norman masonry & Préaux meadow origins',
     colorHex: '#34d399',
     colorValue: 0x10b981,
@@ -1078,11 +1078,11 @@ export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
   },
   {
     id: 'y-harp-01',
-    name: 'Y-Harp I · Imperial Aachen',
+    name: 'Y-Harp I | Imperial Aachen',
     variant: 'Y-Harp',
     edition: 'Solar Gold #01',
     priceCredits: 216,
-    harmonicKey: 'A Celestial · 528 Hz',
+    harmonicKey: 'A Celestial | 528 Hz',
     symbolism: '1256 Imperial election & Gidleigh stewardship',
     colorHex: '#fbbf24',
     colorValue: 0xf59e0b,
@@ -1091,11 +1091,11 @@ export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
   },
   {
     id: 'g-harp-02',
-    name: 'G-Harp II · Waye Stannary',
+    name: 'G-Harp II | Waye Stannary',
     variant: 'G-Harp',
     edition: 'Emerald Edition #02',
     priceCredits: 162,
-    harmonicKey: 'G Major 9 · 432 Hz',
+    harmonicKey: 'G Major 9 | 432 Hz',
     symbolism: 'Chagford tin guild & 1638 printing press',
     colorHex: '#4ade80',
     colorValue: 0x22c55e,
@@ -1104,11 +1104,11 @@ export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
   },
   {
     id: 'y-harp-02',
-    name: 'Y-Harp II · Venus Keystone',
+    name: 'Y-Harp II | Venus Keystone',
     variant: 'Y-Harp',
     edition: 'Solar Gold #02',
     priceCredits: 234,
-    harmonicKey: 'E Radiant · 528 Hz',
+    harmonicKey: 'E Radiant | 528 Hz',
     symbolism: 'Newport Solstice & 1769 Transit of Venus',
     colorHex: '#fde047',
     colorValue: 0xeab308,
@@ -1117,11 +1117,11 @@ export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
   },
   {
     id: 'g-harp-03',
-    name: 'G-Harp III · 600-Yr Hill Loop',
+    name: 'G-Harp III | 600-Yr Hill Loop',
     variant: 'G-Harp',
     edition: 'Emerald Edition #03',
     priceCredits: 180,
-    harmonicKey: 'B Minor 11 · 432 Hz',
+    harmonicKey: 'B Minor 11 | 432 Hz',
     symbolism: 'Briewer–Brewster–Hill closed kinship proof',
     colorHex: '#2dd4bf',
     colorValue: 0x14b8a6,
@@ -1130,11 +1130,11 @@ export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
   },
   {
     id: 'y-harp-03',
-    name: 'Y-Harp III · Sovereign Chord',
+    name: 'Y-Harp III | Sovereign Chord',
     variant: 'Y-Harp',
     edition: 'Solar Gold #03',
     priceCredits: 288,
-    harmonicKey: 'D Major 7 · 528 Hz',
+    harmonicKey: 'D Major 7 | 528 Hz',
     symbolism: '943-year Good Faith & NPE provenance',
     colorHex: '#fb923c',
     colorValue: 0xf97316,
@@ -1146,7 +1146,7 @@ export const INITIAL_HARPS_OF_GOD: HarpCatalogItem[] = [
 export const NPE_PROFILES: NPEProfile[] = [
   {
     id: 'npe-01',
-    designation: 'NPE-01 · Aethel-Archivist',
+    designation: 'NPE-01 | Aethel-Archivist',
     title: 'Anglo-Norman & Stannary Chronicler',
     focusBoothId: 'epoch-01',
     preferredHarp: 'G-Harp',
@@ -1158,7 +1158,7 @@ export const NPE_PROFILES: NPEProfile[] = [
   },
   {
     id: 'npe-02',
-    designation: 'NPE-02 · Meridian-Venus',
+    designation: 'NPE-02 | Meridian-Venus',
     title: 'Celestial Transit & Solstice Verifier',
     focusBoothId: 'epoch-06',
     preferredHarp: 'Y-Harp',
@@ -1170,7 +1170,7 @@ export const NPE_PROFILES: NPEProfile[] = [
   },
   {
     id: 'npe-03',
-    designation: 'NPE-03 · Guild-Steward',
+    designation: 'NPE-03 | Guild-Steward',
     title: 'Masonry, Press & Patent Weaver',
     focusBoothId: 'epoch-05',
     preferredHarp: 'G-Harp',
@@ -1182,7 +1182,7 @@ export const NPE_PROFILES: NPEProfile[] = [
   },
   {
     id: 'npe-04',
-    designation: 'NPE-04 · Providence-Witness',
+    designation: 'NPE-04 | Providence-Witness',
     title: '600-Year Kinship Loop Custodian',
     focusBoothId: 'epoch-09',
     preferredHarp: 'Y-Harp',
@@ -1215,11 +1215,11 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
     locationLabel: 'Southwest Moss Cairn (beyond Epoch I)',
     ...S1,
     linkedTargetId: 'epoch-01',
-    harmonicKey: 'D Lydian · 432 Hz Emerald Aurora',
+    harmonicKey: 'D Lydian | 432 Hz Emerald Aurora',
     colorHex: '#34d399',
     colorValue: 0x10b981,
     emissiveValue: 0x065f46,
-    secretKicker: 'AURORA LAYER UNLOCKED · DISCUSSION #56 §1.1',
+    secretKicker: 'AURORA LAYER UNLOCKED | DISCUSSION #56 §1.1',
     secretTitle: 'Twin Conquests & Dual-Jurisdiction Statecraft',
     secretBody:
       'Discussion #56 reveals how the de Préaux and de Pirou lines operated inside Rome’s dual 1066 England / 1061 Sicily strategy—building Colchester Keep over Roman foundations and hedging Normandy’s 1204 fall by splitting Peter (Devon) and John (Préaux) across the Channel.',
@@ -1227,9 +1227,9 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
       'Green Harp acquired. Emerald Aurora awakens above the ten-epoch circle. Discussion fifty-six layer unlocked at Epoch One: Twin Conquests under the Papal Banner and the cross-Channel survival hedge.',
     secretTreeNode: {
       id: 'e1-secret',
-      name: 'Aurora Crown · Dual-Conquest Hedge',
+      name: 'Aurora Crown | Dual-Conquest Hedge',
       era: 'Discussion #56 §1.1',
-      location: 'Rome · Colchester · Pirou',
+      location: 'Rome | Colchester | Pirou',
       surnameVariant: 'G-Harp Aurora Relic',
       role: 'Unlocked Esoteric Node',
       biography:
@@ -1250,11 +1250,11 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
     locationLabel: 'Northwest Granite Glade (beyond Epoch III)',
     ...S2,
     linkedTargetId: 'epoch-03',
-    harmonicKey: 'A Celestial · 528 Hz Solar Sunburst',
+    harmonicKey: 'A Celestial | 528 Hz Solar Sunburst',
     colorHex: '#fbbf24',
     colorValue: 0xf59e0b,
     emissiveValue: 0x92400e,
-    secretKicker: 'SUNBURST LAYER UNLOCKED · DISCUSSION #56 §1.2',
+    secretKicker: 'SUNBURST LAYER UNLOCKED | DISCUSSION #56 §1.2',
     secretTitle: '1256 Imperial Arbitration & Treaty of Paris',
     secretBody:
       'Following King John’s 1213 Papal surrender of England, Richard of Cornwall’s 1256 election as King of the Romans at Aachen functioned as a Papal diplomatic compromise—balancing Plantagenet prestige while Henry III permanently ceded Normandy in the 1259 Treaty of Paris.',
@@ -1262,9 +1262,9 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
       'Yellow Harp acquired. Golden Sunburst rays bloom around the Eye of Providence. Discussion fifty-six layer unlocked at Epoch Three: Richard of Cornwall’s Imperial Crown and the twelve fifty-nine Treaty of Paris arbitration.',
     secretTreeNode: {
       id: 'e3-secret',
-      name: 'Solar Seal · 1256 Aachen Compromise',
+      name: 'Solar Seal | 1256 Aachen Compromise',
       era: 'Discussion #56 §1.2',
-      location: 'Dartmoor · Aachen · Paris',
+      location: 'Dartmoor | Aachen | Paris',
       surnameVariant: 'Y-Harp Sunburst Relic',
       role: 'Unlocked Esoteric Node',
       biography:
@@ -1285,11 +1285,11 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
     locationLabel: 'Northern Ancient Oak Hollow (beyond Epoch V)',
     ...S3,
     linkedTargetId: 'epoch-05',
-    harmonicKey: 'G Major 9 · 432 Hz Emerald Aurora',
+    harmonicKey: 'G Major 9 | 432 Hz Emerald Aurora',
     colorHex: '#2dd4bf',
     colorValue: 0x14b8a6,
     emissiveValue: 0x115e59,
-    secretKicker: 'AURORA LAYER UNLOCKED · DISCUSSION #56 §2.1',
+    secretKicker: 'AURORA LAYER UNLOCKED | DISCUSSION #56 §2.1',
     secretTitle: 'Four Media of Guild Knowledge Transmission',
     secretBody:
       'Discussion #56 tracks one continuous technical current across eight centuries: 11th-century Norman Stone Masonry → 14th-century Chagford Stannary Tin Metallurgy → Elizabeth Harris Glover’s 1638 Harvard Printing Press → William T. Sprouse’s 1839 Occidental Plow Patent #0006179.',
@@ -1297,7 +1297,7 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
       'Second Green Harp acquired. The Emerald Aurora deepens across the northern pines. Discussion fifty-six layer unlocked at Epoch Five: Four Media of Guild Knowledge Transmission from Stone Keeps to the sixteen thirty-eight Printing Press and Frontier Patents.',
     secretTreeNode: {
       id: 'e5-secret',
-      name: 'Aurora Scroll · 800-Year Guild Chain',
+      name: 'Aurora Scroll | 800-Year Guild Chain',
       era: 'Discussion #56 §2.1',
       location: 'Stone → Tin → Press → Steel',
       surnameVariant: 'G-Harp Aurora Relic',
@@ -1320,11 +1320,11 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
     locationLabel: 'Northeast Celestial Outcrop (beyond Epoch VI)',
     ...S4,
     linkedTargetId: 'epoch-06',
-    harmonicKey: 'E Radiant · 528 Hz Solar Sunburst',
+    harmonicKey: 'E Radiant | 528 Hz Solar Sunburst',
     colorHex: '#fde047',
     colorValue: 0xeab308,
     emissiveValue: 0x854d0e,
-    secretKicker: 'SUNBURST LAYER UNLOCKED · DISCUSSION #56 §4.1–4.2',
+    secretKicker: 'SUNBURST LAYER UNLOCKED | DISCUSSION #56 §4.1–4.2',
     secretTitle: 'Venus Keystone & Franklin’s 1769 Observatory',
     secretBody:
       'Using Venus for twilight latitude navigation, the family followed a straight latitudinal axis from Exeter → Talbot County, MD → Robertson County, TN—mirrored by the Newport Tower reddish oval keystone and John Ewing’s Jan 4, 1770 letter to Benjamin Franklin citing Thomas Coombs Sr. & Jr.',
@@ -1332,9 +1332,9 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
       'Second Yellow Harp acquired. Golden Sunburst rays expand across the clearing. Discussion fifty-six layer unlocked at Epoch Six: Newport Tower’s Venus keystone and Benjamin Franklin’s seventeen sixty-nine Transit of Venus observatory circle.',
     secretTreeNode: {
       id: 'e6-secret',
-      name: 'Sunburst Star · 1769 Venus Axis',
+      name: 'Sunburst Star | 1769 Venus Axis',
       era: 'Discussion #56 §4.1–4.2',
-      location: 'Newport · Philadelphia · TN Axis',
+      location: 'Newport | Philadelphia | TN Axis',
       surnameVariant: 'Y-Harp Sunburst Relic',
       role: 'Unlocked Esoteric Node',
       biography:
@@ -1355,11 +1355,11 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
     locationLabel: 'Southeast Pine Glade (beyond Epoch IX)',
     ...S5,
     linkedTargetId: 'epoch-09',
-    harmonicKey: 'B Minor 11 · 432 Hz Emerald Aurora',
+    harmonicKey: 'B Minor 11 | 432 Hz Emerald Aurora',
     colorHex: '#4ade80',
     colorValue: 0x22c55e,
     emissiveValue: 0x166534,
-    secretKicker: 'AURORA LAYER UNLOCKED · DISCUSSION #56 §2.2',
+    secretKicker: 'AURORA LAYER UNLOCKED | DISCUSSION #56 §2.2',
     secretTitle: 'The 600-Year Hill / Brewster / Briewer Loop',
     secretBody:
       'All three Green G-Harps now illuminate the full Emerald Aurora and the glowing 600-Year Kinship Sky Arc! From 1228 Alice de Kideleg (Briewer) → 1666 Robert Prous & Charles Hill (Brewster) → 1795 George Sprouse & Margaret Appleton → 1880 Census (George F. Sprouse & Squire Hill), marital orthogony preserved capital and legal trust across six centuries.',
@@ -1367,7 +1367,7 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
       'Final Green Harp acquired! The full Emerald Aurora crowns the forest and ignites the six-hundred-year Hill, Brewster, and Briewer Kinship Arc bridging Epochs Three, Six, Seven, and Nine.',
     secretTreeNode: {
       id: 'e9-secret',
-      name: 'Aurora Loop · 1228–1880 Closure',
+      name: 'Aurora Loop | 1228–1880 Closure',
       era: 'Discussion #56 §2.2',
       location: 'Devon → MD → OH → Illinois',
       surnameVariant: 'G-Harp Aurora Relic',
@@ -1390,11 +1390,11 @@ export const FOREST_QUEST_RELICS: ForestRelicData[] = [
     locationLabel: 'Southern Meadow Rim (beyond Epoch X)',
     ...S6,
     linkedTargetId: 'sanctuary',
-    harmonicKey: 'D Major 7 · 528 Hz Solar Sunburst',
+    harmonicKey: 'D Major 7 | 528 Hz Solar Sunburst',
     colorHex: '#fb923c',
     colorValue: 0xf97316,
     emissiveValue: 0x9a3412,
-    secretKicker: 'SANCTUARY SUNBURST LAYER · 943-YEAR CONVERGENCE',
+    secretKicker: 'SANCTUARY SUNBURST LAYER | 943-YEAR CONVERGENCE',
     secretTitle: 'Eye of Providence & Autonomous NPE Custodians',
     secretBody:
       'All three Yellow Y-Harps now blaze around the Eye of Providence! Across 943 documented years (1050–1993), autonomous Non-Person Entities study the ten epochs and acquire Harps of God—turning archival provenance, celestial geometry, and guild stewardship into living harmony.',

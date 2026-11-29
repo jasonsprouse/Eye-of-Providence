@@ -15,19 +15,56 @@ const HARP_SCALE_HZ = [
   880.00, // A5
 ];
 
+export type NarrationState = 'idle' | 'loading' | 'speaking';
+export type NarrationMode = 'neural' | 'browser' | 'caption';
+
+export interface NarrateOptions {
+  onEnd?: () => void;
+  onStateChange?: (state: NarrationState, mode: NarrationMode) => void;
+  voice?: 'Kore' | 'Charon' | 'Puck' | 'Fenrir' | 'Zephyr';
+}
+
+const MAX_CLIENT_AUDIO_CACHE = 48;
+const TTS_ENDPOINT_COOLDOWN_MS = 60_000;
+const TTS_FETCH_TIMEOUT_MS = 12_000;
+
 export class HarpAudioEngine {
   private ctx: AudioContext | null = null;
   private masterGain: GainNode | null = null;
+  private voiceGain: GainNode | null = null;
   private windGain: GainNode | null = null;
   private windSource: AudioBufferSourceNode | null = null;
+  private voiceSource: AudioBufferSourceNode | null = null;
   private muted = false;
   private ambientStarted = false;
   private isSpeaking = false;
+  private narrationState: NarrationState = 'idle';
   private subtitleCallback: ((text: string) => void) | null = null;
+  private stateCallback:
+    | ((state: NarrationState, mode: NarrationMode) => void)
+    | null = null;
+
+  // Narration lifecycle guards
+  private narrationToken = 0;
+  private ttsAbortController: AbortController | null = null;
+  private activeUtterance: SpeechSynthesisUtterance | null = null;
   private fallbackTimer: number | null = null;
+  private speechStartTimer: number | null = null;
+  private voiceEndWatchdog: number | null = null;
+
+  // Client-side decoded AudioBuffer LRU cache for instant replays
+  private audioCache = new Map<string, AudioBuffer>();
+  // When hosted statically without /api/tts, skip retrying for a cooldown window
+  private ttsUnavailableUntil = 0;
 
   setSubtitleCallback(cb: (text: string) => void) {
     this.subtitleCallback = cb;
+  }
+
+  setNarrationStateCallback(
+    cb: (state: NarrationState, mode: NarrationMode) => void
+  ) {
+    this.stateCallback = cb;
   }
 
   get isMuted(): boolean {
@@ -38,7 +75,11 @@ export class HarpAudioEngine {
     return this.isSpeaking;
   }
 
-  /** Lazily initializes and unlocks Web Audio on first user interaction. */
+  get state(): NarrationState {
+    return this.narrationState;
+  }
+
+  /** Lazily initializes and unlocks Web Audio on first user or XR interaction. */
   ensureAudio(): boolean {
     if (this.muted) return false;
     try {
@@ -50,8 +91,12 @@ export class HarpAudioEngine {
         if (!AudioCtx) return false;
         this.ctx = new AudioCtx();
         this.masterGain = this.ctx.createGain();
-        this.masterGain.gain.value = 0.55;
+        this.masterGain.gain.value = 0.58;
         this.masterGain.connect(this.ctx.destination);
+
+        this.voiceGain = this.ctx.createGain();
+        this.voiceGain.gain.value = 1.45;
+        this.voiceGain.connect(this.masterGain);
       }
       if (this.ctx.state === 'suspended') {
         void this.ctx.resume();
@@ -69,7 +114,7 @@ export class HarpAudioEngine {
     this.muted = !this.muted;
     if (this.masterGain && this.ctx) {
       this.masterGain.gain.setTargetAtTime(
-        this.muted ? 0 : 0.55,
+        this.muted ? 0 : 0.58,
         this.ctx.currentTime,
         0.08
       );
@@ -80,6 +125,15 @@ export class HarpAudioEngine {
       this.ensureAudio();
     }
     return this.muted;
+  }
+
+  private setWindDucked(ducked: boolean) {
+    if (!this.windGain || !this.ctx) return;
+    this.windGain.gain.setTargetAtTime(
+      ducked ? 0.09 : 0.24,
+      this.ctx.currentTime,
+      0.18
+    );
   }
 
   /** Procedural soft woodland breeze through pines using filtered pink noise. */
@@ -317,11 +371,61 @@ export class HarpAudioEngine {
     }
   }
 
-  /** Narrates historical text via Web Speech Synthesis with graceful visual fallback. */
-  narrate(text: string, onEnd?: () => void) {
+  private getCachedBuffer(key: string): AudioBuffer | null {
+    const existing = this.audioCache.get(key);
+    if (!existing) return null;
+    this.audioCache.delete(key);
+    this.audioCache.set(key, existing);
+    return existing;
+  }
+
+  private setCachedBuffer(key: string, buffer: AudioBuffer) {
+    if (this.audioCache.has(key)) {
+      this.audioCache.delete(key);
+    }
+    this.audioCache.set(key, buffer);
+    while (this.audioCache.size > MAX_CLIENT_AUDIO_CACHE) {
+      const oldestKey = this.audioCache.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.audioCache.delete(oldestKey);
+    }
+  }
+
+  private emitState(
+    state: NarrationState,
+    mode: NarrationMode,
+    perCall?: (state: NarrationState, mode: NarrationMode) => void
+  ) {
+    this.narrationState = state;
+    this.isSpeaking = state !== 'idle';
+    perCall?.(state, mode);
+    this.stateCallback?.(state, mode);
+  }
+
+  /**
+   * Narrates historical text using a resilient 3-tier pipeline built for
+   * Meta Quest Browser WebXR, Android XR, and Desktop browsers:
+   * 1. Neural voice via /api/tts decoded and played through Web Audio (cached in LRU)
+   * 2. Hardened browser SpeechSynthesis fallback (retained utterance + stall recovery)
+   * 3. Synchronized timed captions so audio tours and status cues never hang
+   */
+  narrate(text: string, onEndOrOptions?: (() => void) | NarrateOptions) {
+    const options: NarrateOptions =
+      typeof onEndOrOptions === 'function'
+        ? {onEnd: onEndOrOptions}
+        : (onEndOrOptions ?? {});
+    const {onEnd, onStateChange, voice = 'Kore'} = options;
+
     this.stopNarration();
-    this.ensureAudio();
-    this.subtitleCallback?.(text);
+    const token = this.narrationToken;
+    const cleanText = text.replace(/\s+/g, ' ').trim();
+    if (!cleanText) {
+      onEnd?.();
+      return;
+    }
+
+    const audioReady = this.ensureAudio();
+    this.subtitleCallback?.(cleanText);
 
     if (this.muted) {
       onEnd?.();
@@ -330,57 +434,360 @@ export class HarpAudioEngine {
 
     // Play an introductory soft harp chord beneath narration
     this.pluckNote(0, 'G-Harp', 0.11);
-    window.setTimeout(() => this.pluckNote(4, 'Y-Harp', 0.09), 140);
+    window.setTimeout(() => {
+      if (this.narrationToken === token && !this.muted) {
+        this.pluckNote(4, 'Y-Harp', 0.09);
+      }
+    }, 140);
+
+    const cacheKey = `${voice}:${cleanText}`;
+    const cached = this.getCachedBuffer(cacheKey);
+    if (cached && audioReady && this.ctx && this.voiceGain) {
+      void this.playVoiceBuffer(cached, token, onEnd, onStateChange);
+      return;
+    }
+
+    const canTryNeural =
+      audioReady &&
+      Boolean(this.ctx) &&
+      performance.now() >= this.ttsUnavailableUntil;
+
+    if (canTryNeural) {
+      void this.synthesizeAndPlayNeural(
+        cleanText,
+        voice,
+        cacheKey,
+        token,
+        onEnd,
+        onStateChange
+      );
+      return;
+    }
+
+    this.playBrowserSpeechOrCaptions(cleanText, token, onEnd, onStateChange);
+  }
+
+  private async synthesizeAndPlayNeural(
+    text: string,
+    voice: string,
+    cacheKey: string,
+    token: number,
+    onEnd?: () => void,
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void
+  ) {
+    this.emitState('loading', 'neural', onStateChange);
+    const controller = new AbortController();
+    this.ttsAbortController = controller;
+    const timeoutId = window.setTimeout(
+      () => controller.abort(),
+      TTS_FETCH_TIMEOUT_MS
+    );
+
+    try {
+      const response = await fetch('/api/tts', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({text, voice}),
+        signal: controller.signal,
+      });
+      window.clearTimeout(timeoutId);
+
+      if (token !== this.narrationToken || this.muted) return;
+
+      const contentType = response.headers.get('content-type') ?? '';
+      if (!response.ok || !contentType.toLowerCase().includes('audio/')) {
+        // Static hosts (e.g. GitHub Pages) return 404/405 or text/html SPA fallback
+        if (
+          response.status === 404 ||
+          response.status === 405 ||
+          response.status === 503 ||
+          !contentType.toLowerCase().includes('audio/')
+        ) {
+          this.ttsUnavailableUntil =
+            performance.now() + TTS_ENDPOINT_COOLDOWN_MS;
+        }
+        this.playBrowserSpeechOrCaptions(text, token, onEnd, onStateChange);
+        return;
+      }
+
+      const wavArrayBuffer = await response.arrayBuffer();
+      if (token !== this.narrationToken || this.muted || !this.ctx) return;
+
+      const decoded = await this.ctx.decodeAudioData(wavArrayBuffer.slice(0));
+      if (token !== this.narrationToken || this.muted) return;
+
+      this.setCachedBuffer(cacheKey, decoded);
+      await this.playVoiceBuffer(decoded, token, onEnd, onStateChange);
+    } catch {
+      window.clearTimeout(timeoutId);
+      if (token !== this.narrationToken || this.muted) return;
+      this.playBrowserSpeechOrCaptions(text, token, onEnd, onStateChange);
+    } finally {
+      if (this.ttsAbortController === controller) {
+        this.ttsAbortController = null;
+      }
+    }
+  }
+
+  private async playVoiceBuffer(
+    buffer: AudioBuffer,
+    token: number,
+    onEnd?: () => void,
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void
+  ) {
+    if (!this.ctx || !this.voiceGain || token !== this.narrationToken) return;
+
+    if (this.ctx.state === 'suspended') {
+      try {
+        await this.ctx.resume();
+      } catch {
+        // Proceed — Quest may already be unlocking audio
+      }
+    }
+    if (token !== this.narrationToken || this.muted) return;
+
+    const source = this.ctx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(this.voiceGain);
+    this.voiceSource = source;
+    this.setWindDucked(true);
+    this.emitState('speaking', 'neural', onStateChange);
+
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      if (this.voiceEndWatchdog !== null) {
+        window.clearTimeout(this.voiceEndWatchdog);
+        this.voiceEndWatchdog = null;
+      }
+      if (this.voiceSource === source) {
+        this.voiceSource = null;
+      }
+      if (token !== this.narrationToken) return;
+      this.setWindDucked(false);
+      this.emitState('idle', 'neural', onStateChange);
+      onEnd?.();
+    };
+
+    source.onended = finish;
+    this.voiceEndWatchdog = window.setTimeout(
+      finish,
+      Math.max(1500, Math.ceil((buffer.duration + 1.5) * 1000))
+    );
+
+    try {
+      source.start(0);
+    } catch {
+      finish();
+    }
+  }
+
+  private pickPreferredBrowserVoice(): SpeechSynthesisVoice | null {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) {
+      return null;
+    }
+    const voices = window.speechSynthesis.getVoices();
+    if (!voices || voices.length === 0) return null;
+    return (
+      voices.find(
+        (v) =>
+          v.lang.startsWith('en') &&
+          /natural|neural|google|samantha|daniel/i.test(v.name)
+      ) ??
+      voices.find((v) => v.lang.startsWith('en')) ??
+      voices[0] ??
+      null
+    );
+  }
+
+  private playBrowserSpeechOrCaptions(
+    text: string,
+    token: number,
+    onEnd?: () => void,
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void
+  ) {
+    if (token !== this.narrationToken || this.muted) return;
+
+    const captionDurationMs = Math.max(
+      3600,
+      Math.min(18000, text.length * 56)
+    );
 
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        const synth = window.speechSynthesis;
+        if (synth.speaking || synth.pending) {
+          synth.cancel();
+        }
         const utterance = new SpeechSynthesisUtterance(text);
+        const preferred = this.pickPreferredBrowserVoice();
+        if (preferred) utterance.voice = preferred;
+        utterance.lang = preferred?.lang || 'en-US';
         utterance.rate = 0.96;
         utterance.pitch = 1.0;
-        utterance.volume = 0.92;
-        this.isSpeaking = true;
-        utterance.onend = () => {
-          this.isSpeaking = false;
+        utterance.volume = 0.95;
+
+        // Retain reference so Chromium/Android never GCs mid-utterance
+        this.activeUtterance = utterance;
+        this.setWindDucked(true);
+        this.emitState('speaking', 'browser', onStateChange);
+
+        let started = false;
+        let finished = false;
+        const finish = () => {
+          if (finished) return;
+          finished = true;
+          this.clearSpeechTimers();
+          if (this.activeUtterance === utterance) {
+            this.activeUtterance = null;
+          }
+          if (token !== this.narrationToken) return;
+          this.setWindDucked(false);
+          this.emitState('idle', 'browser', onStateChange);
           onEnd?.();
         };
+
+        utterance.onstart = () => {
+          started = true;
+          if (this.speechStartTimer !== null) {
+            window.clearTimeout(this.speechStartTimer);
+            this.speechStartTimer = null;
+          }
+        };
+        utterance.onend = finish;
         utterance.onerror = () => {
-          this.isSpeaking = false;
-          onEnd?.();
+          if (token !== this.narrationToken || finished) return;
+          if (!started) {
+            // Quest/headset silently errored before speaking: keep caption paced
+            this.clearSpeechTimers();
+            this.activeUtterance = null;
+            this.startCaptionTimer(
+              captionDurationMs,
+              token,
+              onEnd,
+              onStateChange
+            );
+            return;
+          }
+          finish();
         };
-        window.speechSynthesis.speak(utterance);
+
+        // Detect Quest Browser / headless silent drops where onstart never fires
+        this.speechStartTimer = window.setTimeout(() => {
+          this.speechStartTimer = null;
+          if (started || finished || token !== this.narrationToken) return;
+          try {
+            synth.cancel();
+          } catch {
+            // Ignore
+          }
+          this.activeUtterance = null;
+          this.setWindDucked(false);
+          this.startCaptionTimer(
+            Math.max(2400, captionDurationMs - 1200),
+            token,
+            onEnd,
+            onStateChange
+          );
+        }, 1250);
+
+        // Max-duration watchdog so Audio Tour can never stall if onend is dropped
+        this.fallbackTimer = window.setTimeout(
+          finish,
+          Math.max(captionDurationMs + 4500, 12000)
+        );
+
+        synth.speak(utterance);
+        // Nudge Chrome/Android paused queues
+        if (synth.paused) {
+          synth.resume();
+        }
         return;
       } catch {
-        // Fall through to timed subtitle display
+        // Fall through to timed caption mode
       }
     }
 
-    this.isSpeaking = true;
-    const durationMs = Math.max(3500, Math.min(11000, text.length * 48));
+    this.startCaptionTimer(captionDurationMs, token, onEnd, onStateChange);
+  }
+
+  private startCaptionTimer(
+    durationMs: number,
+    token: number,
+    onEnd?: () => void,
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void
+  ) {
+    if (token !== this.narrationToken) return;
+    this.clearSpeechTimers();
+    this.emitState('speaking', 'caption', onStateChange);
     this.fallbackTimer = window.setTimeout(() => {
-      this.isSpeaking = false;
       this.fallbackTimer = null;
+      if (token !== this.narrationToken) return;
+      this.emitState('idle', 'caption', onStateChange);
       onEnd?.();
     }, durationMs);
   }
 
-  stopNarration() {
+  private clearSpeechTimers() {
     if (this.fallbackTimer !== null) {
       window.clearTimeout(this.fallbackTimer);
       this.fallbackTimer = null;
     }
+    if (this.speechStartTimer !== null) {
+      window.clearTimeout(this.speechStartTimer);
+      this.speechStartTimer = null;
+    }
+    if (this.voiceEndWatchdog !== null) {
+      window.clearTimeout(this.voiceEndWatchdog);
+      this.voiceEndWatchdog = null;
+    }
+  }
+
+  stopNarration() {
+    this.narrationToken++;
+    this.clearSpeechTimers();
+
+    if (this.ttsAbortController) {
+      this.ttsAbortController.abort();
+      this.ttsAbortController = null;
+    }
+
+    if (this.voiceSource) {
+      try {
+        this.voiceSource.onended = null;
+        this.voiceSource.stop();
+        this.voiceSource.disconnect();
+      } catch {
+        // Ignore already stopped source
+      }
+      this.voiceSource = null;
+    }
+
+    this.activeUtterance = null;
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
-        window.speechSynthesis.cancel();
+        if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
+          window.speechSynthesis.cancel();
+        }
       } catch {
         // Ignore browser speech cancel edge cases
       }
     }
-    this.isSpeaking = false;
+
+    this.setWindDucked(false);
+    if (this.narrationState !== 'idle') {
+      this.narrationState = 'idle';
+      this.isSpeaking = false;
+      this.stateCallback?.('idle', 'neural');
+    } else {
+      this.isSpeaking = false;
+    }
   }
 
   dispose() {
     this.stopNarration();
+    this.audioCache.clear();
     try {
       this.windSource?.stop();
     } catch {

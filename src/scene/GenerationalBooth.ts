@@ -266,7 +266,7 @@ export class GenerationalBooth extends xb.Script {
       },
     });
     this.ancestorMeta = new xb.UIText({
-      text: `${this.selectedNode.era} · ${this.selectedNode.location} · ${this.selectedNode.surnameVariant}`,
+      text: `${this.selectedNode.era} | ${this.selectedNode.location} | ${this.selectedNode.surnameVariant}`,
       style: {
         fontSize: 13,
         opacity: 0.78,
@@ -370,8 +370,8 @@ export class GenerationalBooth extends xb.Script {
 
     this.statusText = new xb.UIText({
       text: this.data.hasHiddenRelic
-        ? `Motif: ${this.data.motifLabel} · Find the matching woodland Harp to unlock Discussion #56’s hidden layer.`
-        : `Motif: ${this.data.motifLabel} · Tap Audio Tour or click any glowing milestone orb on the 3D tree.`,
+        ? `Motif: ${this.data.motifLabel} | Find the matching woodland Harp to unlock Discussion #56’s hidden layer.`
+        : `Motif: ${this.data.motifLabel} | Tap Audio Tour or click any glowing milestone orb on the 3D tree.`,
       style: {
         fontSize: 13,
         opacity: 0.76,
@@ -402,7 +402,7 @@ export class GenerationalBooth extends xb.Script {
           },
           children: [
             new xb.UIText({
-              text: `Epoch ${this.data.roman} · ${this.data.eraSpan}`,
+              text: `Epoch ${this.data.roman} | ${this.data.eraSpan}`,
               style: {
                 fontSize: 13,
                 fontWeight: 'medium',
@@ -602,7 +602,7 @@ export class GenerationalBooth extends xb.Script {
         this.unlockedRelic.effectTheme === 'aurora' ? '#6ee7b7' : '#fde047';
     }
     if (this.ancestorMeta) {
-      this.ancestorMeta.text = `${this.unlockedRelic.secretKicker} · ${this.unlockedRelic.harmonicKey}`;
+      this.ancestorMeta.text = `${this.unlockedRelic.secretKicker} | ${this.unlockedRelic.harmonicKey}`;
     }
     if (this.ancestorBody) {
       this.ancestorBody.text = this.unlockedRelic.secretBody;
@@ -615,7 +615,7 @@ export class GenerationalBooth extends xb.Script {
       this.ancestorHeading.style.color = this.data.accentHex;
     }
     if (this.ancestorMeta) {
-      this.ancestorMeta.text = `${node.era} · ${node.location} · ${node.surnameVariant}`;
+      this.ancestorMeta.text = `${node.era} | ${node.location} | ${node.surnameVariant}`;
     }
     if (this.ancestorBody) {
       this.ancestorBody.text = node.biography;
@@ -660,37 +660,73 @@ export class GenerationalBooth extends xb.Script {
           ? 'Aurora #56'
           : 'Sunburst #56';
     }
-    this.setStatus(`Milestone · ${node.role}: ${node.name}`);
 
-    this.audio.narrate(node.narration);
+    // Notify parent first so other booths clear speaking indicators and tour pauses
     this.callbacks.onNodeSelected(this, node);
+    this.setNarratingState(true);
+    this.tree?.setSpeakingNode(node.id);
+    this.setStatus(`Loading voice | ${node.name}…`);
+
+    this.audio.narrate(node.narration, {
+      onStateChange: (state) => {
+        if (state === 'loading') {
+          this.setStatus(`Loading voice | ${node.name}…`);
+        } else if (state === 'speaking') {
+          this.setStatus(`Speaking | ${node.role}: ${node.name}`);
+          this.tree?.setSpeakingNode(node.id);
+        } else {
+          this.tree?.setSpeakingNode(null);
+          this.setNarratingState(false);
+          this.setStatus(`Milestone | ${node.role}: ${node.name}`);
+        }
+      },
+      onEnd: () => {
+        this.tree?.setSpeakingNode(null);
+        this.setNarratingState(false);
+        this.setStatus(`Milestone | ${node.role}: ${node.name}`);
+      },
+    });
   }
 
   toggleNarrateEra() {
     if (this.isNarratingThisBooth && this.audio.speaking) {
       this.audio.stopNarration();
-      this.setNarratingState(false);
+      this.clearSpeakingState();
       this.setStatus('Audio narration paused.');
       return;
     }
 
     this.callbacks.onFocusBooth(this);
     this.setNarratingState(true);
+    this.tree?.setSpeakingNode(this.selectedNode.id);
 
-    const script =
-      this.showingSecretLayer && this.unlockedRelic
-        ? this.unlockedRelic.secretNarration
-        : this.data.eraNarration;
+    const isSecret = Boolean(this.showingSecretLayer && this.unlockedRelic);
+    const script = isSecret
+      ? this.unlockedRelic!.secretNarration
+      : this.data.eraNarration;
+    const label = isSecret
+      ? this.unlockedRelic!.secretTitle
+      : `Epoch ${this.data.roman}: ${this.data.title}`;
 
-    this.setStatus(
-      this.showingSecretLayer && this.unlockedRelic
-        ? `Narrating ${this.unlockedRelic.secretTitle}…`
-        : `Narrating Epoch ${this.data.roman}: ${this.data.title}…`
-    );
-    this.audio.narrate(script, () => {
-      this.setNarratingState(false);
-      this.setStatus('Audio complete. Tap Next or click any tree milestone.');
+    this.setStatus(`Loading voice | ${label}…`);
+    this.audio.narrate(script, {
+      onStateChange: (state) => {
+        if (state === 'loading') {
+          this.setStatus(`Loading voice | ${label}…`);
+        } else if (state === 'speaking') {
+          this.setStatus(`Speaking | ${label}`);
+        }
+      },
+      onEnd: () => {
+        this.clearSpeakingState();
+        this.setStatus('Audio complete. Tap Next or click any tree milestone.');
+      },
     });
+  }
+
+  clearSpeakingState() {
+    this.tree?.setSpeakingNode(null);
+    this.setNarratingState(false);
   }
 
   setNarratingState(active: boolean) {

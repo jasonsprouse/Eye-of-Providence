@@ -501,7 +501,7 @@ export class NewportSolsticeTransit extends xb.Script {
 
   private buildControlPlaque() {
     this.readoutText = new xb.UIText({
-      text: 'Solstice Transit: 18% · Sweeping sunlight toward Reddish Oval Keystone',
+      text: 'Solstice Transit: 18% | Sweeping sunlight toward Reddish Oval Keystone',
       style: {
         fontSize: 14,
         fontWeight: 'bold',
@@ -552,7 +552,7 @@ export class NewportSolsticeTransit extends xb.Script {
       },
       children: [
         new xb.UIText({
-          text: 'Newport Tower Observatory · c. 1677 · Discussion #56 §4.1–4.2',
+          text: 'Newport Tower Observatory | c. 1677 | Discussion #56 §4.1–4.2',
           style: {
             fontSize: 12,
             fontWeight: 'medium',
@@ -723,10 +723,10 @@ export class NewportSolsticeTransit extends xb.Script {
     const pct = Math.round(p * 100);
     if (this.readoutText) {
       if (alignment > 0.78) {
-        this.readoutText.text = `Solstice Peak (${pct}%) · REDDISH OVAL KEYSTONE IGNITED · Venus Axis Locked`;
+        this.readoutText.text = `Solstice Peak (${pct}%) | REDDISH OVAL KEYSTONE IGNITED | Venus Axis Locked`;
         this.readoutText.style.color = '#fef08a';
       } else {
-        this.readoutText.text = `Solstice Transit: ${pct}% · Alignment Resonance ${Math.round(alignment * 100)}%`;
+        this.readoutText.text = `Solstice Transit: ${pct}% | Alignment Resonance ${Math.round(alignment * 100)}%`;
         this.readoutText.style.color = '#fed7aa';
       }
     }

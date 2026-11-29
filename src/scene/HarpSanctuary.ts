@@ -525,7 +525,7 @@ export class HarpSanctuary extends xb.Script {
 
   private buildExchangeCard() {
     this.statsText = new xb.UIText({
-      text: 'G-Harps Sold: 0 · Y-Harps Sold: 0 · Treasury: 0 GF',
+      text: 'G-Harps Sold: 0 | Y-Harps Sold: 0 | Treasury: 0 GF',
       style: {
         fontSize: 15,
         fontWeight: 'bold',
@@ -587,7 +587,7 @@ export class HarpSanctuary extends xb.Script {
       },
       children: [
         new xb.UIText({
-          text: 'Eye of Providence · Harps of God Exchange',
+          text: 'Eye of Providence | Harps of God Exchange',
           style: {
             fontSize: 13,
             fontWeight: 'medium',
@@ -644,7 +644,7 @@ export class HarpSanctuary extends xb.Script {
     this.burstEnergy = 1.0;
 
     if (this.secretTitleText) {
-      this.secretTitleText.text = `${relic.secretKicker} · ${relic.secretTitle}`;
+      this.secretTitleText.text = `${relic.secretKicker} | ${relic.secretTitle}`;
       this.secretTitleText.style.color =
         relic.effectTheme === 'aurora' ? '#6ee7b7' : '#fde047';
     }
@@ -675,7 +675,7 @@ export class HarpSanctuary extends xb.Script {
 
     if (this.secretTitleText) {
       this.secretTitleText.text =
-        'EYE OF PROVIDENCE CONVERGENCE · ALL 6 HARPS OF GOD AWAKENED';
+        'EYE OF PROVIDENCE CONVERGENCE | ALL 6 HARPS OF GOD AWAKENED';
       this.secretTitleText.style.color = '#fef08a';
     }
     if (this.secretBodyText) {
@@ -808,7 +808,7 @@ export class HarpSanctuary extends xb.Script {
 
   private refreshLedgerUI() {
     if (this.statsText) {
-      this.statsText.text = `G-Harps Sold: ${this.gHarpsSold} · Y-Harps Sold: ${this.yHarpsSold} · Treasury: ${this.totalCreditsEarned} GF`;
+      this.statsText.text = `G-Harps Sold: ${this.gHarpsSold} | Y-Harps Sold: ${this.yHarpsSold} | Treasury: ${this.totalCreditsEarned} GF`;
     }
     if (this.ledgerText) {
       this.ledgerText.text = this.purchaseHistory

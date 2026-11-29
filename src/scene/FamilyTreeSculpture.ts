@@ -13,8 +13,11 @@ export class AncestorNode extends xb.MeshScript {
   private accentColor: number;
   private onSelectCallback: (node: AncestorNode) => void;
   private haloRing: THREE.Mesh;
+  private voicePulseRing: THREE.Mesh;
   private isSelected = false;
   private isHovered = false;
+  private isSpeaking = false;
+  private lastTriggerAt = 0;
   private baseScale = 1.0;
   private phase: number;
 
@@ -23,7 +26,7 @@ export class AncestorNode extends xb.MeshScript {
     accentColor: number,
     onSelect: (node: AncestorNode) => void
   ) {
-    const geo = new THREE.OctahedronGeometry(0.088, 2);
+    const geo = new THREE.OctahedronGeometry(0.094, 2);
     const mat = new THREE.MeshStandardMaterial({
       color: accentColor,
       emissive: accentColor,
@@ -41,7 +44,7 @@ export class AncestorNode extends xb.MeshScript {
     this.phase = data.noteIndex * 0.85;
 
     // Gilded filigree equatorial ring framing each lineage node
-    const ringGeo = new THREE.TorusGeometry(0.118, 0.01, 10, 32);
+    const ringGeo = new THREE.TorusGeometry(0.124, 0.01, 10, 32);
     const ringMat = new THREE.MeshStandardMaterial({
       color: 0xf7cf74,
       roughness: 0.22,
@@ -53,6 +56,20 @@ export class AncestorNode extends xb.MeshScript {
     this.haloRing.rotation.x = Math.PI * 0.38;
     this.haloRing.xb = {pointerEvents: 'none'};
     this.add(this.haloRing);
+
+    // Expanding acoustic wave ring visible while this ancestor orb is narrating
+    const pulseGeo = new THREE.TorusGeometry(0.145, 0.009, 10, 36);
+    const pulseMat = new THREE.MeshBasicMaterial({
+      color: 0x6ee7b7,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+    });
+    this.voicePulseRing = new THREE.Mesh(pulseGeo, pulseMat);
+    this.voicePulseRing.rotation.x = Math.PI * 0.5;
+    this.voicePulseRing.visible = false;
+    this.voicePulseRing.xb = {pointerEvents: 'none'};
+    this.add(this.voicePulseRing);
   }
 
   setSelected(selected: boolean) {
@@ -60,9 +77,23 @@ export class AncestorNode extends xb.MeshScript {
     this.refreshAppearance();
   }
 
+  setSpeaking(speaking: boolean) {
+    this.isSpeaking = speaking;
+    this.voicePulseRing.visible = speaking;
+    if (!speaking) {
+      this.voicePulseRing.scale.setScalar(1);
+      (this.voicePulseRing.material as THREE.MeshBasicMaterial).opacity = 0;
+    }
+    this.refreshAppearance();
+  }
+
   private refreshAppearance() {
     const mat = this.material as THREE.MeshStandardMaterial;
-    if (this.isSelected) {
+    if (this.isSpeaking) {
+      mat.color.setHex(0xd1fae5);
+      mat.emissive.setHex(0x34d399);
+      mat.emissiveIntensity = 1.35;
+    } else if (this.isSelected) {
       mat.color.setHex(0xfff1a8);
       mat.emissive.setHex(0xfbbf24);
       mat.emissiveIntensity = 1.15;
@@ -77,6 +108,13 @@ export class AncestorNode extends xb.MeshScript {
     }
   }
 
+  private triggerSelection() {
+    const now = performance.now();
+    if (now - this.lastTriggerAt < 250) return;
+    this.lastTriggerAt = now;
+    this.onSelectCallback(this);
+  }
+
   onHoverEnter() {
     this.isHovered = true;
     this.refreshAppearance();
@@ -88,22 +126,38 @@ export class AncestorNode extends xb.MeshScript {
   }
 
   onObjectSelectStart(event: xb.SelectEvent) {
-    this.onSelectCallback(this);
+    this.triggerSelection();
+    event.stopPropagation();
+  }
+
+  onObjectTouchStart(event: xb.ObjectTouchStartEvent) {
+    this.triggerSelection();
     event.stopPropagation();
   }
 
   update() {
     const dt = xb.getDeltaTime();
     this.phase += dt;
-    const targetScale = this.isSelected
-      ? 1.32 + Math.sin(this.phase * 4.0) * 0.06
-      : this.isHovered
-        ? 1.18
-        : 1.0;
+    const targetScale = this.isSpeaking
+      ? 1.38 + Math.sin(this.phase * 6.0) * 0.08
+      : this.isSelected
+        ? 1.32 + Math.sin(this.phase * 4.0) * 0.06
+        : this.isHovered
+          ? 1.18
+          : 1.0;
     this.baseScale = THREE.MathUtils.damp(this.baseScale, targetScale, 8, dt);
     this.scale.setScalar(this.baseScale);
-    this.haloRing.rotation.z += dt * (this.isSelected ? 1.8 : 0.65);
+    this.haloRing.rotation.z += dt * (this.isSpeaking ? 2.6 : this.isSelected ? 1.8 : 0.65);
     this.haloRing.rotation.y += dt * 0.45;
+
+    if (this.isSpeaking) {
+      const wave = (this.phase * 1.35) % 1;
+      const ringScale = 1.0 + wave * 0.85;
+      this.voicePulseRing.scale.setScalar(ringScale);
+      this.voicePulseRing.rotation.z -= dt * 1.4;
+      (this.voicePulseRing.material as THREE.MeshBasicMaterial).opacity =
+        (1 - wave) * 0.78;
+    }
   }
 
   dispose() {
@@ -111,6 +165,8 @@ export class AncestorNode extends xb.MeshScript {
     (this.material as THREE.Material).dispose();
     this.haloRing.geometry.dispose();
     (this.haloRing.material as THREE.Material).dispose();
+    this.voicePulseRing.geometry.dispose();
+    (this.voicePulseRing.material as THREE.Material).dispose();
   }
 }
 
@@ -328,6 +384,12 @@ export class FamilyTreeSculpture extends xb.Script {
     }
     if (notify && matched) {
       this.onSelectNode(matched);
+    }
+  }
+
+  setSpeakingNode(nodeId: string | null) {
+    for (const node of this.nodeScripts) {
+      node.setSpeaking(nodeId !== null && node.data.id === nodeId);
     }
   }
 

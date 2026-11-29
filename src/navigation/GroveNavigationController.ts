@@ -387,7 +387,7 @@ export class GroveNavigationController extends xb.Script {
       );
       if (d < bestDist) {
         bestDist = d;
-        nearestName = `Epoch ${booth.roman} · ${booth.title}`;
+        nearestName = `Epoch ${booth.roman} | ${booth.title}`;
       }
     }
 
@@ -442,7 +442,7 @@ export class GroveNavigationController extends xb.Script {
         const armed = this.toggleTeleportArmed();
         this.callbacks.onStatusMessage(
           armed
-            ? 'Teleport Aim armed · Point at any forest floor spot and click or pinch to glide there.'
+            ? 'Teleport Aim armed | Point at any forest floor spot and click or pinch to glide there.'
             : 'Teleport Aim disarmed.'
         );
         return;
