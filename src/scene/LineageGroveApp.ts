@@ -3,6 +3,7 @@ import * as xb from 'xrblocks';
 
 import {HarpAudioEngine} from '../audio/HarpAudioEngine.ts';
 import {GENERATIONAL_BOOTHS} from '../data/genealogyData.ts';
+import {getNodeGeo} from '../data/providenceGeoData.ts';
 import {GroveNavigationController} from '../navigation/GroveNavigationController.ts';
 import {SpatialCompassMenu} from '../navigation/SpatialCompassMenu.ts';
 import type {
@@ -10,7 +11,13 @@ import type {
   ForestRelicData,
   HarpCatalogItem,
   HarpPurchaseEvent,
+  HoloSceneId,
 } from '../types.ts';
+import {
+  EyeOfProvidenceHoloTheater,
+  HOLO_THEATER_FACING_Y,
+  HOLO_THEATER_WORLD_POS,
+} from './EyeOfProvidenceHoloTheater.ts';
 import {ForestEnvironment} from './ForestEnvironment.ts';
 import {ForestHarpQuest, type ForestRelicShrine} from './ForestHarpQuest.ts';
 import {GenerationalBooth} from './GenerationalBooth.ts';
@@ -41,6 +48,7 @@ export class LineageGroveApp extends xb.Script {
   private forest: ForestEnvironment | null = null;
   private sanctuary: HarpSanctuary | null = null;
   private solsticeTransit: NewportSolsticeTransit | null = null;
+  private holoTheater: EyeOfProvidenceHoloTheater | null = null;
   private booths: GenerationalBooth[] = [];
   private npeSystem: NPEAgentSystem | null = null;
   private harpQuest: ForestHarpQuest | null = null;
@@ -109,6 +117,28 @@ export class LineageGroveApp extends xb.Script {
     );
     this.worldRig.add(this.solsticeTransit);
 
+    // 3b. Eye of Providence Holographic Narration Theater & Native 3D VR Transatlantic Atlas
+    this.holoTheater = new EyeOfProvidenceHoloTheater(
+      this.textures,
+      this.audio,
+      {
+        onStatusMessage: (msg) => this.setSubtitle(msg),
+        onJumpToEpoch: (epochId) => {
+          const booth = this.booths.find((b) => b.data.id === epochId);
+          if (!booth) return;
+          this.stopGuidedTour();
+          this.focusBooth(booth);
+        },
+        onFocusTheater: () => {
+          if (this.tourActive) this.stopGuidedTour();
+          for (const booth of this.booths) {
+            booth.clearSpeakingState();
+          }
+        },
+      }
+    );
+    this.worldRig.add(this.holoTheater);
+
     // 4. Ten Dedicated Epoch Presentation Booths (Epochs I–X, 1050–1993) in Full Forest Circle
     for (const boothData of GENERATIONAL_BOOTHS) {
       const booth = new GenerationalBooth(
@@ -120,9 +150,14 @@ export class LineageGroveApp extends xb.Script {
           onStepBooth: (b, delta) => this.stepBooth(b, delta),
           onSummonNPE: (b) => this.npeSystem?.summonNearestToBooth(b),
           onNodeSelected: (b, node) => this.handleNodeSelected(b, node),
+          onNodeHovered: (_b, node) => this.handleNodeHovered(node),
           onOpenSolsticeTransit: () => {
             this.stopGuidedTour();
             this.focusSolsticeTransit(true);
+          },
+          onOpenHoloScene: (sceneId) => {
+            this.stopGuidedTour();
+            this.focusHoloTheater(sceneId, true);
           },
         }
       );
@@ -176,6 +211,10 @@ export class LineageGroveApp extends xb.Script {
         this.stopGuidedTour();
         this.focusBooth(booth);
       },
+      onQuickHoloTheater: () => {
+        this.stopGuidedTour();
+        this.focusHoloTheater(undefined, false);
+      },
     });
     this.add(this.navigation);
 
@@ -199,6 +238,10 @@ export class LineageGroveApp extends xb.Script {
         onSelectSolsticeTransit: () => {
           this.stopGuidedTour();
           this.focusSolsticeTransit(true);
+        },
+        onSelectHoloTheater: () => {
+          this.stopGuidedTour();
+          this.focusHoloTheater(undefined, false);
         },
         onSelectEpoch: (epochId) => {
           const booth = this.booths.find((b) => b.data.id === epochId);
@@ -479,6 +522,25 @@ export class LineageGroveApp extends xb.Script {
     );
   }
 
+  /** Smoothly glides the viewer in front of the Eye of Providence Holo-Theater & 3D VR Atlas. */
+  focusHoloTheater(sceneId?: HoloSceneId, autoNarrate = false) {
+    this.audio.pluckNote(3, 'G-Harp', 0.15);
+    this.navigation?.glideToTarget(
+      HOLO_THEATER_WORLD_POS,
+      HOLO_THEATER_FACING_Y,
+      2.55
+    );
+    for (const booth of this.booths) {
+      booth.clearSpeakingState();
+    }
+    if (sceneId) {
+      this.holoTheater?.selectSceneById(sceneId, autoNarrate);
+    }
+    this.setSubtitle(
+      'Eye of Providence Holo-Theater & 3D Transatlantic Atlas | Tap chapters or glowing GPS map pins.'
+    );
+  }
+
   /** Smoothly glides the outdoor forest rig so the chosen Epoch Booth sits right in front of the viewer. */
   focusBooth(booth: GenerationalBooth) {
     this.audio.pluckNote(2, 'G-Harp', 0.14);
@@ -609,16 +671,28 @@ export class LineageGroveApp extends xb.Script {
 
   private handleNodeSelected(
     booth: GenerationalBooth,
-    _node: AncestorNodeData
+    node: AncestorNodeData
   ) {
     if (this.tourActive) {
       this.stopGuidedTour();
     }
+    this.holoTheater?.clearSpeakingState();
     for (const other of this.booths) {
       if (other !== booth) {
         other.clearSpeakingState();
       }
     }
+    const geo = getNodeGeo(node);
+    this.holoTheater?.highlightExternalCoordinate(geo, node.name);
+  }
+
+  private handleNodeHovered(node: AncestorNodeData | null) {
+    if (!node) {
+      this.holoTheater?.highlightExternalCoordinate(null);
+      return;
+    }
+    const geo = getNodeGeo(node);
+    this.holoTheater?.highlightExternalCoordinate(geo, node.name);
   }
 
   private handleNPEPurchase(evt: HarpPurchaseEvent) {
@@ -630,6 +704,7 @@ export class LineageGroveApp extends xb.Script {
   private toggleAudio() {
     const muted = this.audio.toggleMute();
     if (muted) {
+      this.holoTheater?.clearSpeakingState();
       for (const booth of this.booths) {
         booth.clearSpeakingState();
       }
@@ -679,6 +754,7 @@ export class LineageGroveApp extends xb.Script {
       this.tourTimer = null;
     }
     this.audio.stopNarration();
+    this.holoTheater?.clearSpeakingState();
     for (const booth of this.booths) {
       booth.clearSpeakingState();
     }

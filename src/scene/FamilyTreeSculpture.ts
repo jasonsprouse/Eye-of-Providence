@@ -1,19 +1,29 @@
 import * as THREE from 'three';
 import * as xb from 'xrblocks';
 
+import {
+  formatCoordinates,
+  getNodeGeo,
+  HOLO_SCENE_BY_ID,
+} from '../data/providenceGeoData.ts';
 import type {AncestorNodeData} from '../types.ts';
+import {GROVE_UI} from '../ui/GroveUITheme.ts';
+import {drawNodeMiniMap} from './HoloShaderUtils.ts';
 import type {GroveTextureSet} from './ProceduralTextures.ts';
 
 /**
  * Interactive crystalline ancestor orb mounted on a 3D family tree branch.
- * Responds to gaze/pointer hover and pinch/click selection.
+ * Responds to gaze/pointer hover (revealing real-world GPS coordinates + mini-map)
+ * and pinch/click/touch selection (triggering neural voice narration + holo crest).
  */
 export class AncestorNode extends xb.MeshScript {
   readonly data: AncestorNodeData;
   private accentColor: number;
   private onSelectCallback: (node: AncestorNode) => void;
+  private onHoverCallback?: (node: AncestorNode | null) => void;
   private haloRing: THREE.Mesh;
   private voicePulseRing: THREE.Mesh;
+  private holoCrestCone: THREE.Mesh;
   private isSelected = false;
   private isHovered = false;
   private isSpeaking = false;
@@ -24,7 +34,8 @@ export class AncestorNode extends xb.MeshScript {
   constructor(
     data: AncestorNodeData,
     accentColor: number,
-    onSelect: (node: AncestorNode) => void
+    onSelect: (node: AncestorNode) => void,
+    onHover?: (node: AncestorNode | null) => void
   ) {
     const geo = new THREE.OctahedronGeometry(0.094, 2);
     const mat = new THREE.MeshStandardMaterial({
@@ -39,6 +50,7 @@ export class AncestorNode extends xb.MeshScript {
     this.data = data;
     this.accentColor = accentColor;
     this.onSelectCallback = onSelect;
+    this.onHoverCallback = onHover;
     this.name = `Ancestor: ${data.name}`;
     this.position.set(data.localPos[0], data.localPos[1], data.localPos[2]);
     this.phase = data.noteIndex * 0.85;
@@ -70,6 +82,23 @@ export class AncestorNode extends xb.MeshScript {
     this.voicePulseRing.visible = false;
     this.voicePulseRing.xb = {pointerEvents: 'none'};
     this.add(this.voicePulseRing);
+
+    // Subtle miniature holographic projection halo rising above the orb on hover/narration
+    const crestGeo = new THREE.ConeGeometry(0.085, 0.19, 16, 1, true);
+    crestGeo.rotateX(Math.PI);
+    const crestMat = new THREE.MeshBasicMaterial({
+      color: accentColor,
+      transparent: true,
+      opacity: 0,
+      side: THREE.DoubleSide,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    });
+    this.holoCrestCone = new THREE.Mesh(crestGeo, crestMat);
+    this.holoCrestCone.position.y = 0.14;
+    this.holoCrestCone.visible = false;
+    this.holoCrestCone.xb = {pointerEvents: 'none'};
+    this.add(this.holoCrestCone);
   }
 
   setSelected(selected: boolean) {
@@ -118,11 +147,13 @@ export class AncestorNode extends xb.MeshScript {
   onHoverEnter() {
     this.isHovered = true;
     this.refreshAppearance();
+    this.onHoverCallback?.(this);
   }
 
   onHoverExit() {
     this.isHovered = false;
     this.refreshAppearance();
+    this.onHoverCallback?.(null);
   }
 
   onObjectSelectStart(event: xb.SelectEvent) {
@@ -158,6 +189,16 @@ export class AncestorNode extends xb.MeshScript {
       (this.voicePulseRing.material as THREE.MeshBasicMaterial).opacity =
         (1 - wave) * 0.78;
     }
+
+    const showCrest = this.isHovered || this.isSpeaking;
+    this.holoCrestCone.visible = showCrest;
+    if (showCrest) {
+      this.holoCrestCone.rotation.y += dt * 1.6;
+      const crestMat = this.holoCrestCone.material as THREE.MeshBasicMaterial;
+      crestMat.opacity = this.isSpeaking
+        ? 0.34 + Math.sin(this.phase * 5.0) * 0.1
+        : 0.24;
+    }
   }
 
   dispose() {
@@ -167,6 +208,8 @@ export class AncestorNode extends xb.MeshScript {
     (this.haloRing.material as THREE.Material).dispose();
     this.voicePulseRing.geometry.dispose();
     (this.voicePulseRing.material as THREE.Material).dispose();
+    this.holoCrestCone.geometry.dispose();
+    (this.holoCrestCone.material as THREE.Material).dispose();
   }
 }
 
@@ -179,17 +222,30 @@ export class FamilyTreeSculpture extends xb.Script {
   private accentColor: number;
   private textures: GroveTextureSet;
   private onSelectNode: (node: AncestorNodeData) => void;
+  private onHoverNode?: (node: AncestorNodeData | null) => void;
   private nodeScripts: AncestorNode[] = [];
   private canopyGroup = new THREE.Group();
   private disposables: Array<{dispose: () => void}> = [];
   private swayTime = Math.random() * Math.PI * 2;
   private selectedNodeId: string | null = null;
+  private hoveredNode: AncestorNode | null = null;
+
+  // Reusable non-blocking floating real-world GPS coordinate rollover card
+  private rolloverCard: xb.UICard | null = null;
+  private rolloverTitle: xb.UIText | null = null;
+  private rolloverPlace: xb.UIText | null = null;
+  private rolloverCoords: xb.UIText | null = null;
+  private rolloverChapter: xb.UIText | null = null;
+  private miniMapCanvas: HTMLCanvasElement | null = null;
+  private miniMapCtx: CanvasRenderingContext2D | null = null;
+  private miniMapTexture: THREE.CanvasTexture | null = null;
 
   constructor(
     nodes: AncestorNodeData[],
     accentColor: number,
     textures: GroveTextureSet,
-    onSelectNode: (node: AncestorNodeData) => void
+    onSelectNode: (node: AncestorNodeData) => void,
+    onHoverNode?: (node: AncestorNodeData | null) => void
   ) {
     super();
     this.name = '3D Family Tree Sculpture';
@@ -197,12 +253,14 @@ export class FamilyTreeSculpture extends xb.Script {
     this.accentColor = accentColor;
     this.textures = textures;
     this.onSelectNode = onSelectNode;
+    this.onHoverNode = onHoverNode;
   }
 
   init() {
     this.buildTrunkAndRoots();
     this.buildLineageBranchesAndNodes();
     this.buildLuminousCanopy();
+    this.buildCoordinateRolloverCard();
     if (this.nodeScripts.length > 0) {
       this.selectNodeById(this.nodeScripts[0].data.id, false);
     }
@@ -334,11 +392,145 @@ export class FamilyTreeSculpture extends xb.Script {
         this.accentColor,
         (clicked) => {
           this.selectNodeById(clicked.data.id, true);
+        },
+        (hovered) => {
+          this.handleNodeHoverChange(hovered);
         }
       );
       this.nodeScripts.push(nodeScript);
       this.add(nodeScript);
     }
+  }
+
+  private buildCoordinateRolloverCard() {
+    this.miniMapCanvas = document.createElement('canvas');
+    this.miniMapCanvas.width = 280;
+    this.miniMapCanvas.height = 128;
+    this.miniMapCtx = this.miniMapCanvas.getContext('2d');
+    this.miniMapTexture = new THREE.CanvasTexture(this.miniMapCanvas);
+    this.miniMapTexture.colorSpace = THREE.SRGBColorSpace;
+    this.disposables.push(this.miniMapTexture);
+
+    this.rolloverTitle = new xb.UIText({
+      text: '',
+      pointerEvents: 'none',
+      style: {
+        fontSize: 16,
+        fontWeight: 'bold',
+        color: GROVE_UI.textPrimary,
+      },
+    });
+    this.rolloverPlace = new xb.UIText({
+      text: '',
+      pointerEvents: 'none',
+      style: {
+        fontSize: 13,
+        color: GROVE_UI.textBody,
+      },
+    });
+    this.rolloverCoords = new xb.UIText({
+      text: '',
+      pointerEvents: 'none',
+      style: {
+        fontSize: 13,
+        fontWeight: 'bold',
+        color: GROVE_UI.accentGold,
+      },
+    });
+    this.rolloverChapter = new xb.UIText({
+      text: '',
+      pointerEvents: 'none',
+      style: {
+        fontSize: 12,
+        color: GROVE_UI.accentEmerald,
+      },
+    });
+
+    const miniMapImage = new xb.UIImage({
+      src: this.miniMapTexture,
+      ariaLabel: 'Node geographic location mini-map',
+      pointerEvents: 'none',
+      style: {
+        width: '100%',
+        height: 92,
+        objectFit: 'cover',
+        borderRadius: 10,
+      },
+    });
+
+    this.rolloverCard = new xb.UICard({
+      size: {width: 0.56, height: 'auto'},
+      pointerEvents: 'none',
+      style: {
+        flexDirection: 'column',
+        gap: 5,
+        padding: 12,
+        backgroundColor: 'rgba(10, 14, 20, 0.94)',
+        borderRadius: 14,
+        borderWidth: 1,
+        borderColor: GROVE_UI.accentGoldBorder,
+      },
+      children: [
+        this.rolloverTitle,
+        this.rolloverPlace,
+        this.rolloverCoords,
+        miniMapImage,
+        this.rolloverChapter,
+      ],
+    });
+    this.rolloverCard.name = 'Tree Node Coordinate Rollover';
+    this.rolloverCard.visible = false;
+    this.rolloverCard.add(new xb.FaceCamera({mode: 'spherical', smoothing: 0.35}));
+    this.add(this.rolloverCard);
+  }
+
+  private handleNodeHoverChange(node: AncestorNode | null) {
+    this.hoveredNode = node;
+    if (!node) {
+      if (this.rolloverCard) this.rolloverCard.visible = false;
+      this.onHoverNode?.(null);
+      return;
+    }
+
+    const geo = getNodeGeo(node.data);
+    const holoScene = HOLO_SCENE_BY_ID[geo.holoSceneId];
+    const accentHex = `#${this.accentColor.toString(16).padStart(6, '0')}`;
+
+    if (this.rolloverTitle) {
+      this.rolloverTitle.text = node.data.name;
+    }
+    if (this.rolloverPlace) {
+      this.rolloverPlace.text = `${geo.placeLabel} | ${geo.region}`;
+    }
+    if (this.rolloverCoords) {
+      this.rolloverCoords.text = `GPS: ${formatCoordinates(geo.lat, geo.lng)}`;
+    }
+    if (this.rolloverChapter) {
+      this.rolloverChapter.text = `Holo Scene: ${holoScene.chapterTag} | ${holoScene.title}`;
+    }
+    if (this.miniMapCtx && this.miniMapCanvas && this.miniMapTexture) {
+      drawNodeMiniMap(
+        this.miniMapCtx,
+        this.miniMapCanvas.width,
+        this.miniMapCanvas.height,
+        geo,
+        accentHex
+      );
+      this.miniMapTexture.needsUpdate = true;
+    }
+
+    if (this.rolloverCard) {
+      // Float cleanly beside and slightly above the hovered orb so the orb stays clickable
+      const sideOffset = node.position.x >= 0 ? 0.36 : -0.36;
+      this.rolloverCard.position.set(
+        node.position.x + sideOffset,
+        node.position.y + 0.24,
+        node.position.z + 0.16
+      );
+      this.rolloverCard.visible = true;
+    }
+
+    this.onHoverNode?.(node.data);
   }
 
   private buildLuminousCanopy() {
@@ -429,9 +621,16 @@ export class FamilyTreeSculpture extends xb.Script {
     }
 
     this.nodesData = [...this.nodesData, secretNode];
-    const nodeScript = new AncestorNode(secretNode, colorHex, (clicked) => {
-      this.selectNodeById(clicked.data.id, true);
-    });
+    const nodeScript = new AncestorNode(
+      secretNode,
+      colorHex,
+      (clicked) => {
+        this.selectNodeById(clicked.data.id, true);
+      },
+      (hovered) => {
+        this.handleNodeHoverChange(hovered);
+      }
+    );
     this.nodeScripts.push(nodeScript);
     this.add(nodeScript);
     this.selectNodeById(secretNode.id, false);

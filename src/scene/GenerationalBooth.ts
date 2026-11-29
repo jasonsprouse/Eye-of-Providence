@@ -2,10 +2,16 @@ import * as THREE from 'three';
 import * as xb from 'xrblocks';
 
 import type {HarpAudioEngine} from '../audio/HarpAudioEngine.ts';
+import {
+  formatCoordinates,
+  getNodeGeo,
+  HOLO_SCENE_BY_ID,
+} from '../data/providenceGeoData.ts';
 import type {
   AncestorNodeData,
   ForestRelicData,
   GenerationalBoothData,
+  HoloSceneId,
 } from '../types.ts';
 import {createBoothMotif} from './BoothMotifFactory.ts';
 import {FamilyTreeSculpture} from './FamilyTreeSculpture.ts';
@@ -17,7 +23,9 @@ export interface BoothCallbacks {
   onStepBooth: (booth: GenerationalBooth, delta: -1 | 1) => void;
   onSummonNPE: (booth: GenerationalBooth) => void;
   onNodeSelected: (booth: GenerationalBooth, node: AncestorNodeData) => void;
+  onNodeHovered: (booth: GenerationalBooth, node: AncestorNodeData | null) => void;
   onOpenSolsticeTransit: () => void;
+  onOpenHoloScene: (sceneId: HoloSceneId) => void;
 }
 
 /**
@@ -81,7 +89,8 @@ export class GenerationalBooth extends xb.Script {
       data.nodes,
       data.accentColor,
       textures,
-      (node) => this.handleNodeSelect(node)
+      (node) => this.handleNodeSelect(node),
+      (node) => this.callbacks.onNodeHovered(this, node)
     );
     this.tree.position.set(0.62, 0.14, 0.05);
     this.add(this.tree);
@@ -265,12 +274,14 @@ export class GenerationalBooth extends xb.Script {
         color: this.data.accentHex,
       },
     });
+    const initialGeo = getNodeGeo(this.selectedNode);
     this.ancestorMeta = new xb.UIText({
-      text: `${this.selectedNode.era} | ${this.selectedNode.location} | ${this.selectedNode.surnameVariant}`,
+      text: `${this.selectedNode.era} | ${initialGeo.placeLabel} | ${formatCoordinates(initialGeo.lat, initialGeo.lng)}`,
       style: {
         fontSize: 13,
-        opacity: 0.78,
+        opacity: 0.82,
         lineHeight: 1.3,
+        color: GROVE_UI.accentGold,
       },
     });
     this.ancestorBody = new xb.UIText({
@@ -347,9 +358,9 @@ export class GenerationalBooth extends xb.Script {
     if (this.data.hasSolsticeAction) {
       secondaryRowChildren.push(
         new xb.UIButton({
-          label: 'Solstice Transit',
+          label: 'Solstice',
           icon: 'wb_sunny',
-          style: {flexGrow: 1.4},
+          style: {flexGrow: 1.1},
           onClick: () => this.callbacks.onOpenSolsticeTransit(),
         })
       );
@@ -358,7 +369,7 @@ export class GenerationalBooth extends xb.Script {
         new xb.UIButton({
           label: 'Summon NPE',
           icon: 'auto_awesome',
-          style: {flexGrow: 1.3},
+          style: {flexGrow: 1.1},
           onClick: () => {
             this.audio.pluckNote(5, 'Y-Harp', 0.16);
             this.setStatus('Summoning Non-Person Entity to study this Epoch…');
@@ -367,6 +378,23 @@ export class GenerationalBooth extends xb.Script {
         })
       );
     }
+
+    secondaryRowChildren.push(
+      new xb.UIButton({
+        label: 'Holo Scene',
+        icon: 'public',
+        style: {
+          flexGrow: 1.15,
+          borderColor: GROVE_UI.accentGoldBorder,
+        },
+        onClick: () => {
+          const geo = getNodeGeo(this.selectedNode);
+          const scene = HOLO_SCENE_BY_ID[geo.holoSceneId];
+          this.setStatus(`Opening ${scene.chapterTag}: ${scene.title}`);
+          this.callbacks.onOpenHoloScene(geo.holoSceneId);
+        },
+      })
+    );
 
     this.statusText = new xb.UIText({
       text: this.data.hasHiddenRelic
@@ -610,12 +638,13 @@ export class GenerationalBooth extends xb.Script {
   }
 
   private renderAncestorContent(node: AncestorNodeData) {
+    const geo = getNodeGeo(node);
     if (this.ancestorHeading) {
       this.ancestorHeading.text = node.name;
       this.ancestorHeading.style.color = this.data.accentHex;
     }
     if (this.ancestorMeta) {
-      this.ancestorMeta.text = `${node.era} | ${node.location} | ${node.surnameVariant}`;
+      this.ancestorMeta.text = `${node.era} | ${geo.placeLabel} | ${formatCoordinates(geo.lat, geo.lng)}`;
     }
     if (this.ancestorBody) {
       this.ancestorBody.text = node.biography;

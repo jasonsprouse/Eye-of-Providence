@@ -14,6 +14,7 @@ export type CompassMenuTab = 'places' | 'movement' | 'world';
 export interface SpatialCompassMenuCallbacks {
   onSelectSanctuary: () => void;
   onSelectSolsticeTransit: () => void;
+  onSelectHoloTheater: () => void;
   onSelectEpoch: (epochId: string) => void;
   onSeekHarp: () => void;
   onToggleAudioTour: () => void;
@@ -268,7 +269,20 @@ export class SpatialCompassMenu extends xb.Script {
           },
         }),
         new xb.UIButton({
-          label: 'Seek Next Harp',
+          label: 'Holo Map',
+          icon: 'public',
+          style: {
+            flexGrow: 1,
+            height: 42,
+            borderColor: GROVE_UI.accentEmeraldBorder,
+          },
+          onClick: () => {
+            this.callbacks.onSelectHoloTheater();
+            this.setMenuOpen(false);
+          },
+        }),
+        new xb.UIButton({
+          label: 'Seek Harp',
           icon: 'auto_awesome',
           style: {
             flexGrow: 1,
@@ -379,7 +393,7 @@ export class SpatialCompassMenu extends xb.Script {
           style: {width: '100%', flexDirection: 'column', gap: 6},
           children: [
             new xb.UIText({
-              text: 'Desktop  |  Arrows or WASD to glide (Shift sprints) | Drag to look | T to teleport | M for menu | H or Esc hides UI',
+              text: 'Desktop  |  Arrows or WASD to glide (Shift sprints) | Drag to look | T teleport | G Holo Map | M menu | H or Esc hides UI',
               pointerEvents: 'none',
               style: {
                 fontSize: 13,

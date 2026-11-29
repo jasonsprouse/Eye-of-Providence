@@ -12,6 +12,53 @@ export type BoothMotifType =
   | 'keystone'
   | 'globe';
 
+export type HoloSceneId =
+  | 'holo-byzantine-keep'
+  | 'holo-templar-gisors'
+  | 'holo-atlantic-spheres'
+  | 'holo-chesapeake-patent'
+  | 'holo-venus-transit'
+  | 'holo-great-seal'
+  | 'holo-industrial-rail';
+
+export interface GeoCoordinate {
+  lat: number;
+  lng: number;
+  placeLabel: string;
+  region: string;
+  holoSceneId: HoloSceneId;
+}
+
+export interface HoloSceneData {
+  id: HoloSceneId;
+  chapterTag: string;
+  title: string;
+  eraSpan: string;
+  accentColor: number;
+  accentHex: string;
+  summary: string;
+  narration: string;
+  primaryLat: number;
+  primaryLng: number;
+  primaryPlace: string;
+  linkedEpochId: string;
+  highlightedPinIds: string[];
+}
+
+export interface MapPinData {
+  id: string;
+  label: string;
+  era: string;
+  lat: number;
+  lng: number;
+  region: string;
+  accentColor: number;
+  accentHex: string;
+  linkedEpochId: string;
+  holoSceneId: HoloSceneId;
+  summary: string;
+}
+
 export interface AncestorNodeData {
   id: string;
   name: string;
@@ -29,6 +76,8 @@ export interface AncestorNodeData {
   parentId: string | null;
   /** Pentatonic scale index for harp harmonic playback */
   noteIndex: number;
+  /** Optional real-world GPS location metadata for rollover tooltips and 3D atlas sync */
+  geo?: GeoCoordinate;
 }
 
 export interface GenerationalBoothData {

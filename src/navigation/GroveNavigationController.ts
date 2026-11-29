@@ -7,6 +7,9 @@ import {
   CIRCLE_CENTER_Z,
   GENERATIONAL_BOOTHS,
 } from '../data/genealogyData.ts';
+import {
+  HOLO_THEATER_WORLD_POS,
+} from '../scene/EyeOfProvidenceHoloTheater.ts';
 import {NEWPORT_ARCH_WORLD_POS} from '../scene/NewportSolsticeTransit.ts';
 
 export type WalkSpeedMode = 'stroll' | 'explore' | 'swift';
@@ -30,6 +33,7 @@ export interface GroveNavigationCallbacks {
   onTeleportArmedChanged: (armed: boolean) => void;
   onStatusMessage: (message: string) => void;
   onQuickEpochIndex?: (index: number) => void;
+  onQuickHoloTheater?: () => void;
 }
 
 const SPEED_VALUES: Record<WalkSpeedMode, number> = {
@@ -380,6 +384,15 @@ export class GroveNavigationController extends xb.Script {
       nearestName = 'Newport Solstice Transit';
     }
 
+    const distHolo = Math.hypot(
+      px - HOLO_THEATER_WORLD_POS[0],
+      pz - HOLO_THEATER_WORLD_POS[2]
+    );
+    if (distHolo < bestDist) {
+      bestDist = distHolo;
+      nearestName = 'Eye of Providence Holo-Theater & Atlas';
+    }
+
     for (const booth of GENERATIONAL_BOOTHS) {
       const d = Math.hypot(
         px - booth.worldPosition[0],
@@ -436,6 +449,10 @@ export class GroveNavigationController extends xb.Script {
       }
       if (code === 'KeyH') {
         this.callbacks.onToggleHud();
+        return;
+      }
+      if (code === 'KeyG' && this.callbacks.onQuickHoloTheater) {
+        this.callbacks.onQuickHoloTheater();
         return;
       }
       if (code === 'KeyT') {
