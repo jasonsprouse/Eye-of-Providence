@@ -24,9 +24,16 @@ export interface NarrateOptions {
   voice?: 'Kore' | 'Charon' | 'Puck' | 'Fenrir' | 'Zephyr';
 }
 
+export type SpeechModelState = 'idle' | 'loading' | 'ready' | 'error';
+
+type WorkerOutMessage =
+  | {type: 'progress'; percent: number}
+  | {type: 'ready'; voiceId: string}
+  | {type: 'audio'; id: number; buffer: ArrayBuffer}
+  | {type: 'error'; id?: number; message: string};
+
 const MAX_CLIENT_AUDIO_CACHE = 48;
-const TTS_ENDPOINT_COOLDOWN_MS = 60_000;
-const TTS_FETCH_TIMEOUT_MS = 12_000;
+const LOCAL_TTS_TIMEOUT_MS = 18_000;
 
 export class HarpAudioEngine {
   private ctx: AudioContext | null = null;
@@ -46,16 +53,223 @@ export class HarpAudioEngine {
 
   // Narration lifecycle guards
   private narrationToken = 0;
-  private ttsAbortController: AbortController | null = null;
   private activeUtterance: SpeechSynthesisUtterance | null = null;
   private fallbackTimer: number | null = null;
   private speechStartTimer: number | null = null;
+  private speechDeferTimer: number | null = null;
   private voiceEndWatchdog: number | null = null;
+  private synthTimeoutTimer: number | null = null;
+  private lastSpeechCancelAt = 0;
 
   // Client-side decoded AudioBuffer LRU cache for instant replays
   private audioCache = new Map<string, AudioBuffer>();
-  // When hosted statically without /api/tts, skip retrying for a cooldown window
-  private ttsUnavailableUntil = 0;
+
+  // Preloaded local in-browser neural speech model (Piper ONNX + pure-ESM phonemizer in Web Worker)
+  private ttsWorker: Worker | null = null;
+  private modelState: SpeechModelState = 'idle';
+  private modelProgress = 0;
+  private preloadTimer: number | null = null;
+  private nextSynthId = 1;
+  private pendingSynth: {
+    id: number;
+    token: number;
+    text: string;
+    cacheKey: string;
+    onEnd?: () => void;
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void;
+  } | null = null;
+  private queuedForModelReady: {
+    token: number;
+    text: string;
+    cacheKey: string;
+    onEnd?: () => void;
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void;
+  } | null = null;
+
+  getSpeechModelState(): {state: SpeechModelState; progress: number} {
+    return {state: this.modelState, progress: this.modelProgress};
+  }
+
+  /**
+   * Preloads the local in-browser Piper neural speech model in a background Web Worker.
+   * Weights are cached persistently in browser CacheStorage so no backend API calls
+   * or API keys are ever required.
+   */
+  preloadSpeechModel() {
+    if (typeof window === 'undefined' || typeof Worker === 'undefined') {
+      this.modelState = 'error';
+      return;
+    }
+    if (
+      this.modelState === 'loading' ||
+      this.modelState === 'ready' ||
+      this.preloadTimer !== null
+    ) {
+      return;
+    }
+
+    this.preloadTimer = window.setTimeout(() => {
+      this.preloadTimer = null;
+      this.startSpeechWorker();
+    }, 400);
+  }
+
+  private startSpeechWorker() {
+    if (this.ttsWorker || this.modelState === 'ready') return;
+    this.modelState = 'loading';
+    this.modelProgress = 0;
+    console.info('[Audio] Preloading local neural voice (en_US-lessac-medium)...');
+
+    try {
+      const worker = new Worker(
+        new URL('./piperTtsWorker.ts', import.meta.url),
+        {type: 'module'}
+      );
+      worker.onmessage = (event: MessageEvent<WorkerOutMessage>) => {
+        this.handleWorkerMessage(event.data);
+      };
+      worker.onerror = (event: ErrorEvent) => {
+        const detail = event?.message || 'worker script error';
+        this.handleWorkerFailure(`Local speech worker error (${detail}).`);
+      };
+      this.ttsWorker = worker;
+      worker.postMessage({type: 'preload'});
+    } catch (error: unknown) {
+      const detail = error instanceof Error ? error.message : String(error);
+      this.handleWorkerFailure(`Could not start local speech worker (${detail}).`);
+    }
+  }
+
+  private handleWorkerFailure(reason: string) {
+    console.warn(`[Audio] ${reason} Using browser speech / captions.`);
+    this.modelState = 'error';
+    if (this.synthTimeoutTimer !== null) {
+      window.clearTimeout(this.synthTimeoutTimer);
+      this.synthTimeoutTimer = null;
+    }
+    const pending = this.pendingSynth;
+    this.pendingSynth = null;
+    const queued = this.queuedForModelReady;
+    this.queuedForModelReady = null;
+
+    if (this.ttsWorker) {
+      this.ttsWorker.terminate();
+      this.ttsWorker = null;
+    }
+    if (pending && pending.token === this.narrationToken && !this.muted) {
+      this.playBrowserSpeechOrCaptions(
+        pending.text,
+        pending.token,
+        pending.onEnd,
+        pending.onStateChange,
+        false
+      );
+      return;
+    }
+    if (queued && queued.token === this.narrationToken && !this.muted) {
+      const durationMs = Math.max(3600, Math.min(18000, queued.text.length * 56));
+      this.startCaptionTimer(
+        durationMs,
+        queued.token,
+        queued.onEnd,
+        queued.onStateChange
+      );
+    }
+  }
+
+  private handleWorkerMessage(msg: WorkerOutMessage) {
+    if (!msg) return;
+
+    if (msg.type === 'progress') {
+      this.modelProgress = msg.percent;
+      return;
+    }
+
+    if (msg.type === 'ready') {
+      this.modelState = 'ready';
+      this.modelProgress = 100;
+      console.info(`[Audio] Local neural voice ready (${msg.voiceId}).`);
+
+      const queued = this.queuedForModelReady;
+      this.queuedForModelReady = null;
+      if (
+        queued &&
+        queued.token === this.narrationToken &&
+        !this.muted &&
+        this.ctx &&
+        this.ttsWorker
+      ) {
+        this.synthesizeWithLocalModel(
+          queued.text,
+          queued.cacheKey,
+          queued.token,
+          queued.onEnd,
+          queued.onStateChange
+        );
+      }
+      return;
+    }
+
+    if (msg.type === 'audio') {
+      const pending = this.pendingSynth;
+      if (!pending || pending.id !== msg.id) return;
+      this.pendingSynth = null;
+      if (this.synthTimeoutTimer !== null) {
+        window.clearTimeout(this.synthTimeoutTimer);
+        this.synthTimeoutTimer = null;
+      }
+      if (pending.token !== this.narrationToken || this.muted || !this.ctx) {
+        return;
+      }
+
+      void this.ctx
+        .decodeAudioData(msg.buffer.slice(0))
+        .then((decoded) => {
+          if (pending.token !== this.narrationToken || this.muted) return;
+          this.setCachedBuffer(pending.cacheKey, decoded);
+          return this.playVoiceBuffer(
+            decoded,
+            pending.token,
+            pending.onEnd,
+            pending.onStateChange
+          );
+        })
+        .catch(() => {
+          if (pending.token !== this.narrationToken || this.muted) return;
+          this.playBrowserSpeechOrCaptions(
+            pending.text,
+            pending.token,
+            pending.onEnd,
+            pending.onStateChange
+          );
+        });
+      return;
+    }
+
+    if (msg.type === 'error') {
+      if (msg.id === undefined) {
+        this.handleWorkerFailure(msg.message);
+        return;
+      }
+      const pending = this.pendingSynth;
+      if (!pending || pending.id !== msg.id) return;
+      this.pendingSynth = null;
+      if (this.synthTimeoutTimer !== null) {
+        window.clearTimeout(this.synthTimeoutTimer);
+        this.synthTimeoutTimer = null;
+      }
+      if (pending.token === this.narrationToken && !this.muted) {
+        console.warn(`[Audio] Local synthesis error: ${msg.message}`);
+        this.playBrowserSpeechOrCaptions(
+          pending.text,
+          pending.token,
+          pending.onEnd,
+          pending.onStateChange,
+          false
+        );
+      }
+    }
+  }
 
   setSubtitleCallback(cb: (text: string) => void) {
     this.subtitleCallback = cb;
@@ -403,9 +617,9 @@ export class HarpAudioEngine {
   }
 
   /**
-   * Narrates historical text using a resilient 3-tier pipeline built for
-   * Meta Quest Browser WebXR, Android XR, and Desktop browsers:
-   * 1. Neural voice via /api/tts decoded and played through Web Audio (cached in LRU)
+   * Narrates historical text using a zero-API-call 3-tier pipeline built for
+   * Meta Quest Browser WebXR, Android XR, GitHub Pages, and Desktop browsers:
+   * 1. Preloaded local Piper ONNX neural voice (Web Worker -> Web Audio, cached in LRU + OPFS)
    * 2. Hardened browser SpeechSynthesis fallback (retained utterance + stall recovery)
    * 3. Synchronized timed captions so audio tours and status cues never hang
    */
@@ -414,7 +628,7 @@ export class HarpAudioEngine {
       typeof onEndOrOptions === 'function'
         ? {onEnd: onEndOrOptions}
         : (onEndOrOptions ?? {});
-    const {onEnd, onStateChange, voice = 'Kore'} = options;
+    const {onEnd, onStateChange} = options;
 
     this.stopNarration();
     const token = this.narrationToken;
@@ -440,22 +654,25 @@ export class HarpAudioEngine {
       }
     }, 140);
 
-    const cacheKey = `${voice}:${cleanText}`;
+    const cacheKey = `piper:${cleanText}`;
     const cached = this.getCachedBuffer(cacheKey);
     if (cached && audioReady && this.ctx && this.voiceGain) {
       void this.playVoiceBuffer(cached, token, onEnd, onStateChange);
       return;
     }
 
-    const canTryNeural =
-      audioReady &&
-      Boolean(this.ctx) &&
-      performance.now() >= this.ttsUnavailableUntil;
+    if (this.modelState === 'idle') {
+      this.preloadSpeechModel();
+    }
 
-    if (canTryNeural) {
-      void this.synthesizeAndPlayNeural(
+    if (
+      this.modelState === 'ready' &&
+      this.ttsWorker &&
+      audioReady &&
+      Boolean(this.ctx)
+    ) {
+      this.synthesizeWithLocalModel(
         cleanText,
-        voice,
         cacheKey,
         token,
         onEnd,
@@ -464,74 +681,55 @@ export class HarpAudioEngine {
       return;
     }
 
-    this.playBrowserSpeechOrCaptions(cleanText, token, onEnd, onStateChange);
+    // While the local model finishes preloading on first visit (or if unsupported),
+    // try browser speech immediately; if browser speech is silent (e.g. Quest VR),
+    // automatically speak via the local model as soon as preload finishes.
+    this.playBrowserSpeechOrCaptions(
+      cleanText,
+      token,
+      onEnd,
+      onStateChange,
+      this.modelState === 'loading' && audioReady && Boolean(this.ctx),
+      cacheKey
+    );
   }
 
-  private async synthesizeAndPlayNeural(
+  private synthesizeWithLocalModel(
     text: string,
-    voice: string,
     cacheKey: string,
     token: number,
     onEnd?: () => void,
     onStateChange?: (state: NarrationState, mode: NarrationMode) => void
   ) {
+    if (!this.ttsWorker) {
+      this.playBrowserSpeechOrCaptions(text, token, onEnd, onStateChange);
+      return;
+    }
+
+    const id = this.nextSynthId++;
+    this.pendingSynth = {id, token, text, cacheKey, onEnd, onStateChange};
     this.emitState('loading', 'neural', onStateChange);
-    const controller = new AbortController();
-    this.ttsAbortController = controller;
-    const timeoutId = window.setTimeout(
-      () => controller.abort(),
-      TTS_FETCH_TIMEOUT_MS
-    );
 
-    try {
-      const response = await fetch('/api/tts', {
-        method: 'POST',
-        headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({text, voice}),
-        signal: controller.signal,
-      });
-      window.clearTimeout(timeoutId);
-
-      if (token !== this.narrationToken || this.muted) return;
-
-      const contentType = response.headers.get('content-type') ?? '';
-      if (!response.ok || !contentType.toLowerCase().includes('audio/')) {
-        // Back off immediately on billing/quota exhaustion, unconfigured server, or static hosting
-        if (
-          response.status === 402 ||
-          response.status === 429 ||
-          response.status === 503
-        ) {
-          this.ttsUnavailableUntil = performance.now() + 10 * 60_000;
-        } else if (
-          response.status === 404 ||
-          response.status === 405 ||
-          response.status === 502 ||
-          !contentType.toLowerCase().includes('audio/')
-        ) {
-          this.ttsUnavailableUntil =
-            performance.now() + TTS_ENDPOINT_COOLDOWN_MS;
-        }
-        this.playBrowserSpeechOrCaptions(text, token, onEnd, onStateChange);
-        return;
-      }
-
-      const wavArrayBuffer = await response.arrayBuffer();
-      if (token !== this.narrationToken || this.muted || !this.ctx) return;
-
-      const decoded = await this.ctx.decodeAudioData(wavArrayBuffer.slice(0));
-      if (token !== this.narrationToken || this.muted) return;
-
-      this.setCachedBuffer(cacheKey, decoded);
-      await this.playVoiceBuffer(decoded, token, onEnd, onStateChange);
-    } catch {
-      window.clearTimeout(timeoutId);
+    if (this.synthTimeoutTimer !== null) {
+      window.clearTimeout(this.synthTimeoutTimer);
+    }
+    this.synthTimeoutTimer = window.setTimeout(() => {
+      this.synthTimeoutTimer = null;
+      if (this.pendingSynth?.id !== id) return;
+      this.pendingSynth = null;
       if (token !== this.narrationToken || this.muted) return;
       this.playBrowserSpeechOrCaptions(text, token, onEnd, onStateChange);
-    } finally {
-      if (this.ttsAbortController === controller) {
-        this.ttsAbortController = null;
+    }, LOCAL_TTS_TIMEOUT_MS);
+
+    try {
+      this.ttsWorker.postMessage({type: 'synthesize', id, text});
+    } catch {
+      this.pendingSynth = null;
+      if (this.synthTimeoutTimer !== null) {
+        window.clearTimeout(this.synthTimeoutTimer);
+        this.synthTimeoutTimer = null;
       }
+      this.playBrowserSpeechOrCaptions(text, token, onEnd, onStateChange);
     }
   }
 
@@ -611,7 +809,9 @@ export class HarpAudioEngine {
     text: string,
     token: number,
     onEnd?: () => void,
-    onStateChange?: (state: NarrationState, mode: NarrationMode) => void
+    onStateChange?: (state: NarrationState, mode: NarrationMode) => void,
+    queueForLocalModelIfSilent = false,
+    cacheKey = `piper:${text}`
   ) {
     if (token !== this.narrationToken || this.muted) return;
 
@@ -620,11 +820,50 @@ export class HarpAudioEngine {
       Math.min(18000, text.length * 56)
     );
 
+    const handleSilentBrowserSpeech = (remainingMs: number) => {
+      if (token !== this.narrationToken || this.muted) return;
+      if (
+        queueForLocalModelIfSilent &&
+        this.modelState === 'loading' &&
+        this.ttsWorker &&
+        this.ctx
+      ) {
+        // Browser speech is silent (e.g. Meta Quest VR) while local voice finishes preloading:
+        // queue this narration so it plays automatically through Web Audio once ready.
+        this.queuedForModelReady = {
+          token,
+          text,
+          cacheKey,
+          onEnd,
+          onStateChange,
+        };
+        this.emitState('loading', 'neural', onStateChange);
+        return;
+      }
+      if (
+        queueForLocalModelIfSilent &&
+        this.modelState === 'ready' &&
+        this.ttsWorker &&
+        this.ctx
+      ) {
+        this.synthesizeWithLocalModel(
+          text,
+          cacheKey,
+          token,
+          onEnd,
+          onStateChange
+        );
+        return;
+      }
+      this.startCaptionTimer(remainingMs, token, onEnd, onStateChange);
+    };
+
     if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
       try {
         const synth = window.speechSynthesis;
         if (synth.speaking || synth.pending) {
           synth.cancel();
+          this.lastSpeechCancelAt = performance.now();
         }
         const utterance = new SpeechSynthesisUtterance(text);
         const preferred = this.pickPreferredBrowserVoice();
@@ -665,57 +904,61 @@ export class HarpAudioEngine {
         utterance.onerror = () => {
           if (token !== this.narrationToken || finished) return;
           if (!started) {
-            // Quest/headset silently errored before speaking: keep caption paced
             this.clearSpeechTimers();
             this.activeUtterance = null;
-            this.startCaptionTimer(
-              captionDurationMs,
-              token,
-              onEnd,
-              onStateChange
-            );
+            this.setWindDucked(false);
+            handleSilentBrowserSpeech(captionDurationMs);
             return;
           }
           finish();
         };
 
-        // Detect Quest Browser / headless silent drops where onstart never fires
-        this.speechStartTimer = window.setTimeout(() => {
-          this.speechStartTimer = null;
-          if (started || finished || token !== this.narrationToken) return;
-          try {
-            synth.cancel();
-          } catch {
-            // Ignore
-          }
-          this.activeUtterance = null;
-          this.setWindDucked(false);
-          this.startCaptionTimer(
-            Math.max(2400, captionDurationMs - 1200),
-            token,
-            onEnd,
-            onStateChange
+        const beginSpeak = () => {
+          if (token !== this.narrationToken || finished || this.muted) return;
+          // Detect Quest Browser / headless silent drops where onstart never fires
+          this.speechStartTimer = window.setTimeout(() => {
+            this.speechStartTimer = null;
+            if (started || finished || token !== this.narrationToken) return;
+            try {
+              synth.cancel();
+              this.lastSpeechCancelAt = performance.now();
+            } catch {
+              // Ignore
+            }
+            this.activeUtterance = null;
+            this.setWindDucked(false);
+            handleSilentBrowserSpeech(Math.max(2400, captionDurationMs - 1600));
+          }, 1800);
+
+          // Max-duration watchdog so Audio Tour can never stall if onend is dropped
+          this.fallbackTimer = window.setTimeout(
+            finish,
+            Math.max(captionDurationMs + 4500, 12000)
           );
-        }, 1250);
 
-        // Max-duration watchdog so Audio Tour can never stall if onend is dropped
-        this.fallbackTimer = window.setTimeout(
-          finish,
-          Math.max(captionDurationMs + 4500, 12000)
-        );
+          synth.speak(utterance);
+          if (synth.paused) {
+            synth.resume();
+          }
+        };
 
-        synth.speak(utterance);
-        // Nudge Chrome/Android paused queues
-        if (synth.paused) {
-          synth.resume();
+        // Chromium drops utterances queued synchronously right after speechSynthesis.cancel()
+        const sinceCancel = performance.now() - this.lastSpeechCancelAt;
+        if (sinceCancel < 80) {
+          this.speechDeferTimer = window.setTimeout(() => {
+            this.speechDeferTimer = null;
+            beginSpeak();
+          }, 65);
+        } else {
+          beginSpeak();
         }
         return;
       } catch {
-        // Fall through to timed caption mode
+        // Fall through to local model queue or timed caption mode
       }
     }
 
-    this.startCaptionTimer(captionDurationMs, token, onEnd, onStateChange);
+    handleSilentBrowserSpeech(captionDurationMs);
   }
 
   private startCaptionTimer(
@@ -744,20 +987,25 @@ export class HarpAudioEngine {
       window.clearTimeout(this.speechStartTimer);
       this.speechStartTimer = null;
     }
+    if (this.speechDeferTimer !== null) {
+      window.clearTimeout(this.speechDeferTimer);
+      this.speechDeferTimer = null;
+    }
     if (this.voiceEndWatchdog !== null) {
       window.clearTimeout(this.voiceEndWatchdog);
       this.voiceEndWatchdog = null;
+    }
+    if (this.synthTimeoutTimer !== null) {
+      window.clearTimeout(this.synthTimeoutTimer);
+      this.synthTimeoutTimer = null;
     }
   }
 
   stopNarration() {
     this.narrationToken++;
     this.clearSpeechTimers();
-
-    if (this.ttsAbortController) {
-      this.ttsAbortController.abort();
-      this.ttsAbortController = null;
-    }
+    this.pendingSynth = null;
+    this.queuedForModelReady = null;
 
     if (this.voiceSource) {
       try {
@@ -775,6 +1023,7 @@ export class HarpAudioEngine {
       try {
         if (window.speechSynthesis.speaking || window.speechSynthesis.pending) {
           window.speechSynthesis.cancel();
+          this.lastSpeechCancelAt = performance.now();
         }
       } catch {
         // Ignore browser speech cancel edge cases
@@ -793,6 +1042,14 @@ export class HarpAudioEngine {
 
   dispose() {
     this.stopNarration();
+    if (this.preloadTimer !== null) {
+      window.clearTimeout(this.preloadTimer);
+      this.preloadTimer = null;
+    }
+    if (this.ttsWorker) {
+      this.ttsWorker.terminate();
+      this.ttsWorker = null;
+    }
     this.audioCache.clear();
     try {
       this.windSource?.stop();

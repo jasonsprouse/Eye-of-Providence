@@ -300,6 +300,8 @@ export class LineageGroveApp extends xb.Script {
     this.buildControlOverlay();
 
     this.audio.setSubtitleCallback((text) => this.setSubtitle(text));
+    // Preload local in-browser neural speech model in a Web Worker (no API calls required)
+    this.audio.preloadSpeechModel();
   }
 
   private buildControlOverlay() {
